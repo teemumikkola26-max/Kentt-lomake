@@ -1,0 +1,54 @@
+Kirjastot ovat sovelluksen omassa repossa (ei CDN:stä), jotta ulkopuolinen palvelu ei voi muuttaa sovelluksen koodia.
+Päivitys: lataa sama tiedosto npm-paketista ja tarkista versio.
+
+jszip.min.js                     jszip 3.10.1 (dist/jszip.min.js)
+pdf.min.js, pdf.worker.min.js    pdfjs-dist 3.11.174 (build/)
+tesseract/tesseract.min.js       tesseract.js 5.1.1 (dist/)
+tesseract/worker.min.js          tesseract.js 5.1.1 (dist/)
+tesseract/tesseract-core-*.js    tesseract.js-core 5.1.1 (lstm, simd-lstm)
+tessdata/fin.traineddata.gz      @tesseract.js-data/fin 4.0.0
+tessdata/eng.traineddata.gz      @tesseract.js-data/eng 4.0.0
+msal-browser.min.js              @azure/msal-browser 4.30.0 (lib/msal-browser.min.js)
+pdf-lib.min.js                   pdf-lib 1.17.1 (dist/pdf-lib.min.js)
+acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e  jszip.min.js
+5b5799e6f8c680663207ac5b42ee14eed2a406fa7af48f50c154f0c0b1566946  pdf.min.js
+feabdf309770ed24bba31a5467836cdc8cf639c705af27d52b585b041bb8527b  pdf.worker.min.js
+8f04aa0cc81e7bde33f80e92fa01a7a665f0b4884d098acf5de9c7104a11dfaa  tesseract/tesseract-core-lstm.wasm.js
+ce20eda9533cbed1e6c2b4276fbae1e0adc61b6754b5513084be601787b457cf  tesseract/tesseract-core-simd-lstm.wasm.js
+a8e29918d098b2b06e1012bdaeffb4aec0445c5d5654709023e0bd1f442a80e8  tesseract/tesseract.min.js
+aca1229639fc9907d86f96e825955a2b7c5716d17f3bc3acd71f9c7ab66181fc  tesseract/worker.min.js
+ed350f3752f81ee8f38769edc14d92d997dababe23b565c59879372cc46a2468  tessdata/eng.traineddata.gz
+3dce0c9f4d0ebea467d167fb62c3eed2da0927c6ea16a2c25c62ddafd26d1bd0  tessdata/fin.traineddata.gz
+0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f  pdf-lib.min.js
+2b580165064a6a4ec041ebd44832299172688a23a42c3b81d65314799dba04eb  msal-browser.min.js
+
+K3.9 kuvista oppiminen (ajetaan vain puhelimessa, ei verkkoyhteyksiä):
+tfjs/tf.min.js                   @tensorflow/tfjs 4.22.0 (dist/tf.min.js), Apache-2.0, npm-tarkistussumma vahvistettu.
+                                 Ei eval- eikä new Function -kutsuja. fetch vain mallitiedostoille omasta osoitteesta (CSP: connect-src 'self').
+kuvamalli/centernet.json, .bin   @vladmandic/human-models 3.0.4 (models/centernet.*), MIT. Alkuperä: MobileNetV3-CenterNet
+                                 (github.com/610265158/mobilenetv3_centernet). Pelkkää dataa (verkon rakenne ja painot).
+                                 Lisenssi tarkistettu 3.12.2026: human-models-paketin LICENSE on MIT,
+                                 Copyright (c) 2021 Vladimir Mandic. Alkuperäiselle MobileNetV3-CenterNet-
+                                 repositoriolle ei ole ilmoitettu vakiolisenssiä (kandi.openweaver.com: "No License").
+                                 Painot jaetaan human-models-paketissa MIT-lisenssillä. Yrityksen sisäiseen käyttöön
+                                 riski on pieni; ennen jakelua yrityksen ulkopuolelle varmistettava tai vaihdettava
+                                 piirreverkko lisenssiltään selvään (esim. MobileNetV3, Apache-2.0).
+                                 Muutos: syötteen koko 512x512 -> vapaa (Placeholder-muoto -1), jotta kuva voidaan ajaa 224x224-koossa.
+                                 Alkuperäisen centernet.json sha256 bfb942eaacc5becf738d536663bc4580a0ae9e560722306e6d4dd7fe4a09de05
+40d732a126ce7af4f3e616ff0f0f49f8faa912ef898e64e7c51312fefdbb86f2  tfjs/tf.min.js
+  (muokattu: alkuperäinen npm-tiedosto 300dfae273d20b4046f46a06d735688f03675a807561e9bcb5f664eb2f3d2831)
+  Muutos: kolme merkkijonon ajoa koodina (Function(...)) poistettu, jotta kirjasto toimii tiukalla CSP:llä
+  ilman 'unsafe-eval'-lupaa: globaalin olion varahaku, Node-ympäristön require ja regeneratorRuntime-asetus
+  (korvattu globalThis-sijoituksella). Muuta ei muutettu.
+53352fc0d83dd9366cd84cb448eee97599e27ee7e10b78cbf1578cc1c129d67f  kuvamalli/centernet.json
+1b635a15009071f506f9f2b3519b31c072c534888989f30d269ffd44734ef7ef  kuvamalli/centernet.bin
+
+K3.10 (3.12.2026)
+03928519f5d23dc7cc0276b0ad633c838bdc04182d14937efc4635fcd906df32  kuvamalli/pohja.json
+  Kirjurin oma kuvaluokittelija (logistinen regressio, 15 luokkaa × 2448 painokerrointa + vakiot).
+  Opetettu 221 PBM:n kenttäkuvalla (tutkijan toimittamat, käyttöön hyväksytty 3.12.2026).
+  Tiedosto sisältää painokertoimet ja luokkien keskipisteet (luokan kuvien keskimääräinen suunta, 8-bittinen):
+  ei kuvia eikä yksittäisten kuvien tunnuslukuja. Keskipisteportti 0,58 hylkää kuvat, jotka eivät muistuta
+  mitään luokkaa (testissä kameran testikuva, näyttökuvat, tyhjät pinnat: kaikki hylätty).
+  Tarkkuus uudessa kohteessa (kuvat samalta päivältä jätetty vertailusta): 63 % paras arvaus,
+  varmuus >= 0,8 ja portti: kysyy noin 35 %:sta kuvista, noin 85 % oikein.
