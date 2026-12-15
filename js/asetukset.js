@@ -132,6 +132,12 @@
       ohje: "CSS-valitsin riviä kohden. Valitsimen osumat piilotetaan kaikissa näkymissä." },
     { k: "ulko.css", t: "css", d: "", nimi: "Oma tyylitiedosto (CSS)", paikka: ".card{border-radius:4px}", ohje: "Lisätään sovelluksen tyylien perään. Virheellinen sääntö ei riko sovellusta, se vain jää vaikuttamatta." }
   ];
+  /* K6 (Kenttälomake 2): Kirjurin kameran kuvatyypit, pikavalinta ja oppiminen eivät ole käytössä,
+     joten niiden asetukset piilotetaan. Word-raporttipohjia ja lomakkeiden siirtotyökalua ei ole. */
+  const KL_PIILO = new Set(["tutkija.nimi", "kamera.alku", "kamera.tyypitTapa", "kamera.tyypit", "kamera.mic", "kamera.minne", "kamera.ehdotukset", "kamera.mittalaite",
+    "kamera.vihjeet", "kamera.ykKorostus", "kamera.ykMuuta", "kamera.opas", "kamera.kuultua", "kamera.zoomVeto", "kamera.salama", "kuva.oppi", "opit.jaa", "af.ennuste",
+    "af.kaosa", "lukema.yksikot", "lukema.oletus", "lukema.eiNay", "nayte.tyypit", "nayte.oletus", "pohja.merkitse", "kirjaus.kentat", "purku.riittaa", "seuranta.etuliite"]);
+  const KL_PIILO_RYHMAT = new Set(["pikavalinta", "edistyneet"]);
   const DEF = {};
   SCHEMA.forEach((s) => { if (s.k) DEF[s.k] = s.d; });
   const SKEEMA = (k) => SCHEMA.find((x) => x.k === k);
@@ -354,10 +360,11 @@
     };
 
     const ryhmat = [];
-    SCHEMA.forEach((x) => { if (x.ryhma) ryhmat.push({ r: x, rivit: [] }); else ryhmat[ryhmat.length - 1].rivit.push(x); });
+    SCHEMA.forEach((x) => { if (x.ryhma) ryhmat.push({ r: x, rivit: [] }); else if (!KL_PIILO.has(x.k)) ryhmat[ryhmat.length - 1].rivit.push(x); });
+    for (let i = ryhmat.length - 1; i >= 0; i--) if (KL_PIILO_RYHMAT.has(ryhmat[i].r.id) || !ryhmat[i].rivit.length) ryhmat.splice(i, 1);
     const nMuut = Object.keys(muutetut()).length;
     let html = '<div class="as-haku"><label class="mp-search">' + icon("list") + '<input type="search" data-ashaku value="' + esc(haku) + '" placeholder="Hae asetuksista (esim. salama, tunnus, Purku)" autocomplete="off"></label></div>';
-    html += '<section class="card as-ryhmakortti" data-ryhma="perus"><div class="card-h"><h2>Tärkeimmät</h2></div><div class="card-b">' + PERUS.map((k) => rivi(SKEEMA(k))).join("") + "</div></section>";
+    html += '<section class="card as-ryhmakortti" data-ryhma="perus"><div class="card-h"><h2>Tärkeimmät</h2></div><div class="card-b">' + PERUS.filter((k) => !KL_PIILO.has(k)).map((k) => rivi(SKEEMA(k))).join("") + "</div></section>";
     ryhmat.forEach((g) => {
       const n = g.rivit.filter((x) => muutettu(x.k)).length;
       const avoin = auki.has(g.r.id) || !!haku;
@@ -384,9 +391,7 @@
       '<p class="hint">Tiedostossa ja tekstissä ovat vain oletuksesta muutetut asetukset ja profiilit. Oma nimi ja numeroalue eivät siirry, joten tiedoston voi antaa kollegalle. Tuonti korvaa nykyiset asetukset.</p></div></section>';
 
     // Muut
-    html += '<section class="card"><div class="card-h"><h2>Yhteiset opit ja ohjeet</h2></div><div class="card-b">' +
-      '<a class="btn btn-block" href="#/opit">' + icon("list") + "Yhteiset opit</a><div style=\"height:10px\"></div>" +
-      '<button class="btn btn-block" data-a="ohje">' + icon("cam") + "Näytä kameran ohjeet ja selitykset uudelleen</button><div style=\"height:10px\"></div>" +
+    html += '<section class="card"><div class="card-h"><h2>Oletukset</h2></div><div class="card-b">' +
       '<button class="btn btn-block" data-a="palauta">' + icon("back") + "Palauta kaikki oletukset</button>" +
       '<p class="hint">Palautus ei muuta omaa nimeä eikä numeroaluetta. Profiilit säilyvät.</p></div></section>';
 

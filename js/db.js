@@ -8,7 +8,7 @@
 (function () {
   "use strict";
 
-  const DB_NAME = "kenttalomake-demo";
+  const DB_NAME = "kenttalomake2";      // K6: oma tietokanta (Kirjuri samassa osoitteessa käyttää nimeä "kuva-sanelu")
   const DB_VERSION = 2;
   let dbPromise = null;
 
