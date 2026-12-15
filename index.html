@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; connect-src 'self' blob: data:">
+<title>Kenttälomake</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="css/kenttalomake.css">
+<link rel="stylesheet" href="css/kenttalomake-mobile.css">
+<link rel="stylesheet" href="css/demo.css">
+</head>
+<body>
+<div id="bootSplash" class="kl-splash">Avataan…</div>
+<div class="topbar">
+  <button type="button" class="tb-back" id="tbBack" aria-label="Takaisin">‹</button>
+  <img class="tb-logo" id="tbLogo" src="pbm-logo.png" alt="PBM">
+  <h1 id="topTitle">Kenttälomakkeet</h1>
+  <button type="button" class="sync-status" id="syncStatus" aria-live="polite">…</button>
+</div>
+<div class="wrap" id="app"></div>
+<div class="footerbar" id="footer"></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="js/config.js"></script>
+<script src="js/ui-kit.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/asetukset.js"></script>
+<script src="js/db.js"></script>
+<script src="js/menetelmat-data.js"></script>
+<script src="js/methods.js"></script>
+<script src="js/vocab.js"></script>
+<script src="js/dictation.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/malli.js"></script>
+<script src="js/autofill.js"></script>
+<script src="js/fieldfill.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script src="js/kuvaus.js"></script>
+<script src="js/tilat.js"></script>
+<script src="js/paketti.js"></script>
+<script src="js/vienti.js"></script>
+<script src="js/sovellus.js"></script>
+<script src="js/sw-reg.js"></script>
+</body>
+</html>
