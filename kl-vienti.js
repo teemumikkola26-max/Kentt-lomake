@@ -1,0 +1,214 @@
+/* =========================================================================
+   kl-vienti.js – raportointipaketti (ZIP) Kenttälomakkeen tiedoista (K6)
+
+   Sama muoto kuin Kirjurin paketissa (kuva-sanelu/1), jotta raporttiluonnos
+   tehdään samalla tavalla: havainnot.json, havainnot.md, LUE_MINUT.txt,
+   kuvat/, yleiskuvat/, pohjapiirrokset/ ja lampokuvaus.
+   Henkilötietoja (tilaajan yhteyshenkilö) ei viedä pakettiin.
+   ========================================================================= */
+(function () {
+  "use strict";
+  const T = () => window.KLT;
+  const FORMAT = "kuva-sanelu/1";
+  const safe = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60);
+  const ext = (t) => (/png/.test(t || "") ? "png" : "jpg");
+  const tyhja = (v) => v == null || String(v).trim() === "" || (Array.isArray(v) && !v.length);
+  const fiPvm = (iso) => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? String(iso) : d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear(); };
+  const N = (i) => "H" + String(i + 1).padStart(2, "0");
+  const YKS = /\s*\(([^)]{1,14})\)\s*$/;
+  const nimiJaYks = (l) => { const m = String(l || "").match(YKS); return m ? [l.replace(YKS, ""), m[1]] : [String(l || ""), ""]; };
+
+  function kentat(e, m) {
+    const v = e.values || {}, vis = computeFieldVisibility(m.fields, v);
+    const tiedot = [], mittaukset = [], taulut = [];
+    m.fields.forEach((f) => {
+      if (vis[f.id] === false) return;
+      const x = v[f.id];
+      if (f.type === "table") {
+        const rows = Array.isArray(x) ? x : [];
+        if (!rows.length) return;
+        const cols = f.columns || [];
+        taulut.push({ kentta: f.label, sarakkeet: cols.map((c) => c.label), rivit: rows.map((r) => { const o = {}; cols.forEach((c) => { o[c.label] = r[c.id] == null ? "" : String(r[c.id]); }); o.lahde = r._ocr ? "mittarin kuvasta" : r._sanelu ? "sanelu" : "käsin"; return o; }) });
+        return;
+      }
+      if (tyhja(x)) return;
+      const [nimi, yks] = nimiJaYks(f.label);
+      const rivi = { kentta: nimi, arvo: f.type === "number" ? String(x).replace(".", ",") : String(x).trim(), yksikko: yks };
+      if (v.__auto && (v.__auto["k:" + f.id] === "kuva")) rivi.lahde = "mittarin kuvasta";
+      (f.type === "number" ? mittaukset : tiedot).push(rivi);
+    });
+    return { tiedot, mittaukset, taulut };
+  }
+  /* Pohjakuvan sivut kuviksi kirjausten numeroilla (numero = kirjauksen numero) */
+  async function pohjapiirrokset(zip) {
+    if (!floorPlanBlob) return [];
+    const out = [];
+    const doc = await getPdfDocument(floorPlanBlob);
+    for (let s = 1; s <= doc.numPages; s++) {
+      const page = await doc.getPage(s), vp0 = page.getViewport({ scale: 1 });
+      const sc = Math.min(3, 2400 / vp0.width), vp = page.getViewport({ scale: sc });
+      const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvasContext: g, viewport: vp }).promise;
+      const r = Math.max(14, Math.round(c.width / 110));
+      entries.forEach((e, i) => {
+        if (!e.marker || (e.marker.page || 1) !== s) return;
+        const x = e.marker.x * c.width, y = e.marker.y * c.height;
+        g.fillStyle = "#C8102E"; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#fff"; g.font = "bold " + Math.round(r * 1.05) + "px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(i + 1), x, y);
+      });
+      // Lämpökuvien LK-merkinnät
+      T().d().lampo.pisteet.filter((p) => (p.sivu || 1) === s).forEach((p) => {
+        const x = p.x * c.width, y = p.y * c.height;
+        g.strokeStyle = "#B5179E"; g.fillStyle = "#B5179E"; g.lineWidth = Math.max(3, r / 4);
+        if (p.suunta != null) { const a = (p.suunta - 90) * Math.PI / 180; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * r * 3, y + Math.sin(a) * r * 3); g.stroke(); }
+        g.fillRect(x - r, y - r * 0.7, r * 2.4, r * 1.4); g.fillStyle = "#fff"; g.font = "bold " + Math.round(r * 0.9) + "px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("LK" + p.nro, x + r * 0.2, y);
+      });
+      const b = await new Promise((res) => c.toBlob(res, "image/png"));
+      const p = "pohjapiirrokset/" + safe(window.KLNakymat ? KLNakymat.sivunNimi(s) : "sivu_" + s) + ".png";
+      zip.file(p, b); out.push(p);
+    }
+    return out;
+  }
+  function rakennaMd(j) {
+    const L = [], k = j.kohde;
+    L.push("# Kenttähavainnot: " + (k.nimi || "kohde"), "");
+    L.push("- Osoite: " + (k.osoite || "–"), "- Tilaaja: " + (k.tilaaja || "–"), "- Projektinumero: " + (k.projektinumero || "–"), "- Tutkija: " + (k.tutkija || "–"),
+      "- Tutkimuspäivä: " + (k.tutkimuspaiva ? fiPvm(k.tutkimuspaiva) : "–"), "- Raportti: " + (j.raportti || "–"), "- Viety: " + fiPvm(j.viety), "");
+    if ((j.huomioitavaa_lahtotiedoista || []).length) { L.push("## Huomioitavaa lähtötiedoista", ""); j.huomioitavaa_lahtotiedoista.forEach((h) => L.push("- " + h.teksti)); L.push(""); }
+    if ((j.aiemmat_tutkimukset || []).length) { L.push("## Aiemmat tutkimukset (lähtötieto)", ""); j.aiemmat_tutkimukset.forEach((a) => L.push("- " + [a.raportti, a.pvm, a.aihe].filter(Boolean).join(", ") + ": " + a.teksti)); L.push(""); }
+    if (j.tutkimussuunnitelma.length) {
+      L.push("## Tutkimussuunnitelman toteutuminen", "");
+      j.tutkimussuunnitelma.forEach((p) => L.push("- " + p.kohta + ". Tehty " + p.tehty + "/" + p.maara + (p.jatetaan_pois ? " (ei tehdä: " + p.jatetaan_pois + ")" : "") + (p.havainnot.length ? " (" + p.havainnot.join(", ") + ")" : "")));
+      L.push("");
+    }
+    L.push("## Havainnot", "");
+    j.havainnot.forEach((h) => {
+      L.push("### " + h.tunnus + " " + h.menetelma + (h.mittauspisteen_tunnus ? " " + h.mittauspisteen_tunnus : ""), "");
+      L.push("- Sijainti: " + ([h.sijainti.kerros, h.sijainti.tila, h.sijainti.rakenneosa].filter(Boolean).join(", ") || "–") + (h.sijainti.pohjapiirros ? " (merkitty pohjapiirrokseen)" : ""));
+      if (h.suunnitelman_kohta) L.push("- Suunnitelman kohta: " + h.suunnitelman_kohta);
+      if (h.havainto_sanelu) L.push("- Havainto (tutkijan sanelu tai teksti): " + h.havainto_sanelu);
+      h.tiedot.forEach((r) => L.push("- " + r.kentta + ": " + r.arvo + (r.yksikko ? " " + r.yksikko : "")));
+      if (h.mittaustulokset.length) { L.push("- Mittaustulokset:"); h.mittaustulokset.forEach((r) => L.push("  - " + r.kentta + ": " + r.arvo + (r.yksikko ? " " + r.yksikko : "") + (r.lahde ? " (" + r.lahde + ")" : ""))); }
+      h.mittaustaulukot.forEach((t) => { L.push("- " + t.kentta + ":"); t.rivit.forEach((r) => L.push("  - " + Object.keys(r).filter((x) => x !== "lahde" && String(r[x]).trim() !== "").map((x) => x + " " + r[x]).join(", ") + (r.lahde !== "käsin" ? " (" + r.lahde + ")" : ""))); });
+      if (h.lisahuomiot) L.push("- Lisähuomiot: " + h.lisahuomiot);
+      if (h.tunnistettu_sanelusta.length) L.push("- Sovellus tunnisti sanelusta: " + h.tunnistettu_sanelusta.join(", "));
+      if (h.puuttuvat.length) L.push("- Puuttuu kentältä: " + h.puuttuvat.join(", "));
+      L.push("- Kuvat: " + (h.kuvat.length ? h.kuvat.join(", ") : "ei kuvia"), "");
+    });
+    if (j.lampokuvaus) {
+      L.push("## Lämpökuvaus", "");
+      const o = j.lampokuvaus.olosuhteet || {};
+      L.push("- Olosuhteet: " + ["sisä " + (o.sisa || "–") + " °C", "ulko " + (o.ulko || "–") + " °C", "painesuhde " + (o.paine || "–") + " Pa", "RH " + (o.rh || "–") + " %", o.vaihe || ""].filter(Boolean).join(", "));
+      j.lampokuvaus.merkinnat.forEach((p) => L.push("- " + p.tunnus + ": " + [p.tila, p.suunta ? "kuvaussuunta " + p.suunta : "", p.kamera ? "lämpökameran kuva " + p.kamera : "", p.huomio].filter(Boolean).join(", ")));
+      L.push("");
+    }
+    if ((j.yleiskuvat || []).length) { L.push("## Yleiskuvat", ""); j.yleiskuvat.forEach((y) => L.push("- " + y.tiedosto + (y.tila ? " (" + y.tila + ")" : ""))); L.push(""); }
+    if ((j.muistiinpanot || []).length) { L.push("## Muistiinpanot", ""); j.muistiinpanot.forEach((n) => L.push("- " + (n.lahde === "tilaaja kertoi" ? "Saadun tiedon mukaan: " : "") + n.teksti + (n.tila ? " (" + n.tila + ")" : ""))); L.push(""); }
+    if ((j.avoimet_puutteet || []).length) { L.push("## Kentällä täyttämättä jääneet", ""); j.avoimet_puutteet.forEach((p) => L.push("- " + p)); L.push(""); }
+    return L.join("\n");
+  }
+  const LUE_MINUT =
+    "KENTTÄHAVAINNOT – OHJE AINEISTON KÄYTTÖÖN\n==========================================\n\n" +
+    "Aineisto on koottu kentällä PBM Kenttälomakkeella (versio 2.0, Kirjurin pakettimuoto). Tiedostot:\n" +
+    "  havainnot.md     havainnot luettavassa muodossa\n" +
+    "  havainnot.json   samat tiedot jäsenneltynä\n" +
+    "  kuvat/           kirjausten kuvat, nimetty kirjauksen tunnuksella (H01_1.jpg)\n" +
+    "  yleiskuvat/      kuvat ilman kirjausta (YK01.jpg)\n" +
+    "  pohjapiirrokset/ pohjakuvan sivut kirjausten kohtamerkinnöin (numero = kirjauksen numero)\n\n" +
+    "OHJE RAPORTIN LAATIJALLE\n\n" +
+    "1. Mittausarvoina käytetään kirjattuja arvoja (mittaustulokset, mittaustaulukot). Kuvista saa\n" +
+    "   täydentää tutkijan kirjauksia vain ehdotuksina, jotka tutkija tarkistaa.\n" +
+    "2. Erota havainto, mittaustulos, tulkinta ja suositus.\n" +
+    "3. Puuttuvaa tietoa ei täydennetä oletuksilla. Kohta \"puuttuvat\" kertoo, mitä lomakkeen\n" +
+    "   pakollisista tiedoista jäi kentällä täyttämättä.\n" +
+    "4. \"Sovellus tunnisti sanelusta\" -merkityt tiedot on päätelty sanelusta eikä tutkija ole\n" +
+    "   muuttanut niitä. \"Mittarin kuvasta\" -merkityt lukemat on luettu mittarin näytöstä kuvasta.\n" +
+    "   Tarkista ne kuvaa tai sanelua vasten, jos ne vaikuttavat johtopäätöksiin.\n" +
+    "5. Tutkimussuunnitelman kohdat, joita ei tehty, kirjataan rajauksina tai puutteina.\n" +
+    "6. Yleiskuvista ei tehdä havaintoja; ne liitetään kohteen kuvaukseen.\n" +
+    "7. Huomiot ja aiemmat tutkimukset ovat lähtötietoja, eivät tämän käynnin tuloksia.\n" +
+    "8. Muistiinpano, jonka lähde on \"tilaaja kertoi\", esitetään muodossa \"saadun tiedon mukaan\".\n" +
+    "9. Paine-eromittauksessa miinusmerkkinen painesuhde = kirjauksen tila on alipaineinen.\n" +
+    "10. Lämpökuvauksen LK-merkinnät kertovat kuvauspaikan ja -suunnan; lämpökuvat ovat lämpökamerassa.\n" +
+    "11. Johtopäätökset ja korjaussuositukset tarkistaa ja hyväksyy raportin allekirjoittava tutkija.\n";
+
+  async function vie() {
+    const k = T().d();
+    if (!window.JSZip) { toast("Pakkausohjelma puuttuu"); return; }
+    setSyncStatus("Kootaan raportointipakettia…");
+    toast("Kootaan raportointipakettia…");
+    try {
+      const zip = new JSZip();
+      const havainnot = [];
+      for (let i = 0; i < entries.length; i++) {
+        const e = entries[i], m = T().menetelma(e.methodId) || { name: "Poistettu menetelmä", fields: [] };
+        const kuvat = [];
+        for (let j = 0; j < (e.photos || []).length; j++) {
+          const p = e.photos[j]; if (!(p.blob instanceof Blob)) continue;
+          const polku = "kuvat/" + N(i) + "_" + (j + 1) + "." + ext(p.blob.type);
+          zip.file(polku, p.blob); kuvat.push(polku);
+        }
+        const kk = kentat(e, m), t = T().tila(e.values.__tila), it = entryPlanItem(e);
+        const tk = T().tunnusKentta(m), tekstiKentta = T().tekstikentta(m), tekstiNimi = nimiJaYks((m.fields.find((f) => f.id === tekstiKentta) || {}).label)[0];
+        havainnot.push({
+          tunnus: N(i), mittauspisteen_tunnus: tk && e.values[tk.id] ? String(e.values[tk.id]) : null,
+          menetelma: m.name,
+          sijainti: { kerros: e.marker && k.kerrokset.length > 1 ? KLNakymat.sivunNimi(e.marker.page || 1) : (t && t.kerros) || null, tila: t ? T().tilaNimi(t) : null, rakenneosa: e.values.__rakenne || null,
+            pohjapiirros: e.marker ? { sivu: e.marker.page || 1, x_pros: Math.round(e.marker.x * 1000) / 10, y_pros: Math.round(e.marker.y * 1000) / 10 } : null },
+          suunnitelman_kohta: it ? it.text : null,
+          havainto_sanelu: String(e.values[tekstiKentta] || "").trim(),
+          tiedot: kk.tiedot.filter((r) => r.kentta !== tekstiNimi),
+          mittaustulokset: kk.mittaukset, mittaustaulukot: kk.taulut,
+          lisahuomiot: tekstiKentta !== "huomiot" ? String(e.values.huomiot || "").trim() : "",
+          tunnistettu_sanelusta: Object.keys(e.values.__auto || {}).filter((x) => e.values.__auto[x] === "sanelu").map((x) => { if (x === "tila") return "tila"; if (x === "rakenne") return "tutkittu rakenne"; const f = m.fields.find((ff) => ff.id === x.slice(2)); return f ? nimiJaYks(f.label)[0] : x; }),
+          puuttuvat: findMissingRequired(e, m).map((f) => nimiJaYks(f.label)[0].toLowerCase()).concat(!t && !e.marker ? ["tila"] : []),
+          kuvat, tekija: e.author || null
+        });
+      }
+      const yk = [];
+      k.yleiskuvat.forEach((y, i) => {
+        if (!(y.blob instanceof Blob)) return;
+        const tu = "YK" + String(i + 1).padStart(2, "0"), p = "yleiskuvat/" + tu + "." + ext(y.blob.type);
+        zip.file(p, y.blob);
+        const t = T().tila(y.tilaId);
+        yk.push({ tunnus: tu, tiedosto: p, tila: t ? T().tilaNimi(t) : null });
+      });
+      let pohjat = [];
+      try { pohjat = await pohjapiirrokset(zip); } catch (err) { console.warn("Pohjapiirrokset", err); }
+      const lp = k.lampo;
+      const j = {
+        muoto: FORMAT, viety: new Date().toISOString(), sovellus: "PBM Kenttälomake 2.0",
+        kohde: { nimi: project.nimi || "", osoite: project.osoite || "", tilaaja: project.tilaaja || null, projektinumero: project.projektinumero || "", tutkija: project.tutkija || "", tutkimuspaiva: project.pvm || "",
+          kirjaajat: Array.from(new Set(entries.map((e) => e.author).filter(Boolean))) },
+        raportti: T().raporttiNimi(k.raportti) || null,
+        vaihe: studyPlan.items.length ? "tutkimus" : "katselmus",
+        tutkimussuunnitelma: studyPlan.items.map((it) => ({ kohta: it.text, menetelma: it.method ? studyMethodName(it.method) : null, osio: it.section || null, maara: it.target || 1, tehty: it.method ? studyItemCount(it) : (it.done ? 1 : 0),
+          jatetaan_pois: it.skip ? it.reason || "ei tehdä" : null, havainnot: entries.map((e, i) => (e.values && e.values[PLAN_KEY] === it.id ? N(i) : null)).filter(Boolean) })),
+        tilat: k.tilat.map((t) => ({ tunnus: t.tunnus, nimi: t.nimi, kerros: t.kerros || (t.sivu ? KLNakymat.sivunNimi(t.sivu) : ""), kirjauksia: entries.filter((e) => e.values && e.values.__tila === t.id).length })),
+        havainnot,
+        huomioitavaa_lahtotiedoista: k.huomiot.length ? k.huomiot : null,
+        aiemmat_tutkimukset: k.aiemmat.length ? k.aiemmat : null,
+        lahtotiedot: (k.lahtotiedostot || []).length ? k.lahtotiedostot : null,
+        yleiskuvat: yk.length ? yk : null,
+        pohjapiirrokset: pohjat.length ? pohjat : null,
+        lampokuvaus: lp.pisteet.length ? { olosuhteet: lp.olot, merkinnat: lp.pisteet.map((p) => ({ tunnus: "LK" + p.nro, tila: T().tila(p.tilaId) ? T().tilaNimi(T().tila(p.tilaId)) : null, suunta: p.suunta != null ? Math.round(p.suunta) + "°" : null, kamera: p.kamera || "", huomio: p.huomio || "" })) } : null,
+        muistiinpanot: k.muistio.length ? k.muistio.map((n) => ({ teksti: n.teksti, lahde: n.kuultu ? "tilaaja kertoi" : "tutkija", tila: T().tila(n.tilaId) ? T().tilaNimi(T().tila(n.tilaId)) : null, aika: n.aika })) : null,
+        avoimet_puutteet: havainnot.filter((h) => h.puuttuvat.length).map((h) => h.tunnus + ": " + h.puuttuvat.join(", "))
+      };
+      zip.file("havainnot.json", JSON.stringify(j, null, 2));
+      zip.file("havainnot.md", rakennaMd(j));
+      zip.file("LUE_MINUT.txt", LUE_MINUT);
+      const blob = await zip.generateAsync({ type: "blob" });
+      const nimi = [safe(project.nimi) || "kohde", project.pvm || new Date().toISOString().slice(0, 10)].join("_") + ".zip";
+      if (typeof saveFileAs === "function") await saveFileAs(blob, nimi, "raportointipaketti"); else downloadBlob(blob, nimi);
+      k.viety = Date.now();
+      await autosave(true);
+      toast("Raportointipaketti tallennettu: " + nimi);
+      return { nimi, blob, json: j };
+    } catch (err) {
+      console.error(err); toast("Paketin teko epäonnistui: " + (err.message || err));
+    } finally { setSyncStatus("Tallennettu laitteelle", "ok"); }
+  }
+  window.KLVienti = { vie };
+})();

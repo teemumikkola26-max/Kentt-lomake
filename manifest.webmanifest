@@ -1,8 +1,7 @@
 {
-  "name": "PBM Kenttälomake",
-  "short_name": "Kenttälomake",
+  "name": "PBM Kenttälomakkeet",
+  "short_name": "Kenttälomakkeet",
   "lang": "fi",
-  "id": "./index.html",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -28,23 +27,6 @@
       "purpose": "maskable"
     }
   ],
-  "prefer_related_applications": false,
-  "share_target": {
-    "action": "./jaa",
-    "method": "POST",
-    "enctype": "multipart/form-data",
-    "params": {
-      "files": [
-        {
-          "name": "tiedostot",
-          "accept": [
-            "application/zip",
-            "application/pdf",
-            "image/jpeg",
-            "image/png"
-          ]
-        }
-      ]
-    }
-  }
+  "id": "./index.html",
+  "prefer_related_applications": false
 }

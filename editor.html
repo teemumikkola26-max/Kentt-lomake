@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>html{visibility:hidden}</style>
+<script src="auth-gate.js"></script>
+<title>Lomake-editori</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <h1>Lomake-editori</h1>
+  <div class="sub">Luo ja muokkaa kenttälomakkeita</div>
+</header>
+
+<div id="listView">
+  <div class="view-toolbar">
+    <button class="btn btn-primary" id="btnNewForm" style="flex:0 0 auto;">+ Uusi lomake</button>
+    <button class="btn btn-secondary" id="btnExampleForm" style="flex:0 0 auto;">Esimerkkipohja</button>
+  </div>
+  <div id="formsList"></div>
+</div>
+
+<div id="editView" style="display:none;">
+  <div id="editorRoot"></div>
+  <div class="bottom-actions">
+    <button class="btn btn-secondary" id="btnCancelEdit">Peruuta</button>
+    <button class="btn btn-primary" id="btnSaveForm">Tallenna lomake</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="confirmBackdrop">
+  <div class="modal">
+    <h3 id="confirmTitle">Vahvista</h3>
+    <p id="confirmText"></p>
+    <div class="row">
+      <button class="btn btn-secondary" id="confirmCancel">Peruuta</button>
+      <button class="btn btn-danger" id="confirmOk">Vahvista</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="formula.js"></script>
+<script src="editor-runtime.js"></script>
+</body>
+</html>

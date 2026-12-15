@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>html{visibility:hidden}</style>
+<script src="auth-gate.js"></script>
+<script src="docx-style-engine.js"></script>
+<title>Word-ulkoasu</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <h1 id="editorTitle">Word-ulkoasu</h1>
+  <div class="sub">Muokkaa tämän lomakkeen Word-vientiin tulevaa ulkoasua — kansilehti, ylä-/alatunniste, fontit</div>
+</header>
+
+<div id="editorRoot" style="padding-top:8px;"></div>
+
+<div class="bottom-actions">
+  <button class="btn btn-secondary" id="btnBack">Takaisin</button>
+  <button class="btn btn-secondary" id="btnResetStyle">Palauta oletukset</button>
+  <button class="btn btn-primary" id="btnSaveStyle">Tallenna</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="style-editor-runtime.js"></script>
+</body>
+</html>

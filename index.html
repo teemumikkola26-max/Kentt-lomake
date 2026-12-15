@@ -1,93 +1,685 @@
-<!doctype html>
-<html lang="fi">
+<!DOCTYPE html>
+<html lang="fi" data-inline-logout>
 <head>
-<meta charset="utf-8">
-<!-- Tietoturva: sovellus saa ladata koodia vain omasta osoitteestaan ja lähettää tietoja vain
-     Microsoftin kirjautumiseen, Microsoft Graphiin ja organisaation SharePointiin.
-     Vaihda YOUR-TENANT organisaation SharePoint-osoitteeksi (esim. pbmrakennustutkimus). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' https://login.microsoftonline.com https://graph.microsoft.com https://YOUR-TENANT.sharepoint.com https://*.svc.ms; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; frame-src https://login.microsoftonline.com; base-uri 'self'; form-action 'self'">
-<meta name="referrer" content="no-referrer">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Kenttälomake">
-<title>Kenttälomake</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="css/kl-pohja.css">
-<link rel="stylesheet" href="css/kl.css">
+<style>html{visibility:hidden}</style>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+<script src="auth-gate.js"></script>
+<script src="submission-sync.js"></script>
+<script src="users.js"></script>
+<script src="ui-kit.js"></script>
+<script src="lomakepohjat-oletus.js"></script>
+<script src="kuntoarvio-talo2000_def.js"></script>
+<title>Kenttälomakkeet</title>
+<style>
+  :root{
+    --ink:#1c2430; --ink-soft:#4a5568; --paper:#f4f2ec; --paper-raised:#fff;
+    --line:#dcd7cb; --line-strong:#b9b2a0;
+    --red:#ED1C24; --accent:#C8102E; --accent-dark:#A50D24; --brand:#262626;
+    --ok:#2f6b3a; --ok-bg:#e6f0ea; --warn:#8a5a00; --warn-bg:#fbf1de;
+    --radius:12px; --tap:44px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{background:var(--paper);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  button,input,select{font:inherit;color:inherit}
+  :focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+
+  .topbar{position:sticky;top:0;z-index:20;background:#fff;display:flex;align-items:center;gap:8px;min-height:60px;padding:6px 10px;border-bottom:4px solid var(--red);box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .topbar img{width:44px;height:44px;flex:0 0 44px}
+  .topbar h1{flex:1;min-width:0;margin:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .userchip{flex:0 1 auto;min-width:0;max-width:45vw;border:1.5px solid var(--line-strong);background:#fff;border-radius:99px;padding:6px 12px;min-height:40px;font-size:14px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .wrap{max-width:640px;margin:0 auto;padding:4px 12px 0}
+  .section-label{font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft);margin:16px 4px 8px}
+  .group-label{font-size:14px;font-weight:700;color:var(--brand);margin:10px 4px 6px}
+  .group-label .gl-count{font-weight:400;color:var(--ink-soft)}
+  .group-label .gl-own{font-weight:400;color:var(--ink-soft)}
+  .group-toggle-wrap{margin:6px 0 6px}
+  .group-toggle{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:15px;font-weight:700;color:var(--brand);text-align:left;cursor:pointer}
+  .group-toggle .gt-arrow{display:inline-block;transition:transform .2s;color:var(--ink-soft)}
+  .group-toggle[aria-expanded="true"] .gt-arrow{transform:rotate(90deg)}
+  .group-body[hidden]{display:none}
+  @media (prefers-reduced-motion:reduce){.group-toggle .gt-arrow{transition:none}}
+  .empty-state{text-align:center;color:var(--ink-soft);font-size:15px;padding:18px 10px}
+
+  /* Lomake- ja luonnoskortit: koko kortti napautettava, toiminnot ⋯-valikossa */
+  .form-card{display:flex;align-items:center;gap:12px;background:var(--paper-raised);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;text-decoration:none;color:inherit;min-height:64px}
+  .form-card:active{background:#f6f3ec}
+  .fc-icon{flex:0 0 42px;height:42px;border-radius:9px;background:#fdeaea;box-shadow:inset 0 0 0 1.5px #f6b9bc;display:flex;align-items:center;justify-content:center;font-size:20px}
+  .fc-body{flex:1;min-width:0}
+  .fc-title{font-size:16px;font-weight:700;color:var(--brand)}
+  .fc-tag{font-size:13px;color:var(--ink-soft)}
+  .fc-desc{display:none}
+  .fc-arrow{flex:0 0 auto;width:10px;height:10px;border-right:2px solid var(--line-strong);border-bottom:2px solid var(--line-strong);transform:rotate(-45deg);margin-right:6px}
+  .fc-external{font-size:13px;color:var(--ink-soft)}
+
+  .draft-card{display:flex;align-items:center;gap:6px;background:var(--paper-raised);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px}
+  .dc-main{flex:1;min-width:0;text-align:left;border:none;background:none;padding:12px 4px 12px 14px;cursor:pointer;border-radius:var(--radius)}
+  .dc-main:active{background:#f6f3ec}
+  .dc-title{font-weight:700;color:var(--brand);font-size:16px}
+  .dc-meta{font-size:14px;color:var(--ink-soft);margin-top:2px}
+  .dc-tags{margin-top:4px;display:flex;flex-wrap:wrap;gap:6px}
+  .tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:13px;font-weight:700}
+  .tag.ok{background:var(--ok-bg);color:var(--ok)}
+  .tag.warn{background:var(--warn-bg);color:var(--warn);border:1px solid #e3c27a}
+  .dc-more{flex:0 0 var(--tap);height:var(--tap);margin-right:6px;border:none;background:none;font-size:22px;color:var(--ink-soft);border-radius:10px;cursor:pointer}
+  .dc-more:active{background:#eee}
+
+  .dc-btn{border:1.5px solid var(--line-strong);background:#fff;color:var(--ink);border-radius:10px;padding:10px 16px;min-height:48px;font-size:16px;font-weight:700;cursor:pointer}
+  .dc-btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .dc-btn-danger{color:var(--accent);border-color:#e3b3ab}
+  .dc-btn-block{width:100%}
+
+  details.admin{background:var(--paper-raised);border:1px solid var(--line);border-radius:var(--radius);margin:20px 0 12px}
+  details.admin>summary{list-style:none;padding:14px;font-weight:700;cursor:pointer;min-height:52px;display:flex;align-items:center;justify-content:space-between}
+  details.admin>summary::-webkit-details-marker{display:none}
+  details.admin>summary::after{content:"▾";color:var(--ink-soft)}
+  details.admin[open]>summary::after{content:"▴"}
+  .admin-body{padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
+  .admin-body h2{font-size:15px;margin:10px 0 0;color:var(--brand)}
+  .admin-body .hint{font-size:14px;color:var(--ink-soft);margin:0}
+  .u-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+  .u-row:first-of-type{border-top:none}
+  .u-name{flex:1;min-width:0;overflow-wrap:anywhere}
+  .u-add{display:flex;gap:8px}
+  .u-admin{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink-soft);white-space:nowrap}
+  .u-admin input{width:22px;height:22px}
+  .u-admin-tag{display:inline-block;font-size:12px;font-weight:700;color:#2f6b3a;background:#e6efe6;border-radius:99px;padding:1px 8px;margin-left:4px}
+  .u-add input{flex:1;min-width:0;min-height:48px;font-size:16px;border:1.5px solid var(--line-strong);border-radius:10px;padding:8px 10px}
+  .u-error{color:#a3271b;font-size:14px}
+  a.dc-btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+
+  .kl-uusi{min-height:56px;font-size:17px;margin:14px 0 4px}
+  .ark-n{display:inline-block;min-width:22px;text-align:center;border-radius:99px;background:#eceae4;color:var(--ink-soft);font-size:13px;padding:1px 8px;margin-left:6px}
+  details.admin>summary{gap:6px;justify-content:flex-start}
+  details.admin>summary::after{margin-left:auto}
+  .setting-row{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.35;padding:4px 0}
+  .setting-row input{width:22px;height:22px;flex:0 0 22px;margin-top:1px}
+  #arkisto .draft-card{background:#faf9f6}
+  footer.note{max-width:640px;margin:0 auto;padding:8px 16px 0;font-size:13px;color:var(--ink-soft);display:flex;align-items:center;justify-content:center;gap:8px}
+  footer.note img{width:28px;height:28px}
+</style>
 </head>
 <body>
-<div id="app"><main class="view no-nav"><div class="empty">Ladataan…</div></main></div>
-<noscript>Sovellus vaatii JavaScriptin.</noscript>
-<script src="js/config.js"></script>
-<script src="lib/msal-browser.min.js"></script>
-<script src="js/ui.js"></script>
-  <script src="js/asetukset.js"></script>
-<script src="js/db.js"></script>
-<script src="js/opit.js"></script>
-<script src="js/menetelmat-data.js"></script>
-<script src="js/methods.js"></script>
-<script src="js/vocab.js"></script>
-<script src="js/dictation.js"></script>
-<script src="js/camera.js"></script>
-<script src="js/lukulaite-ocr.js"></script>
-<script src="js/pilvi.js"></script>
-<script src="js/sharepoint.js"></script>
-<script src="js/app.js"></script>
-<script src="js/tutkimukset.js"></script>
-<script src="js/sync.js"></script>
-<script src="js/cloudui.js"></script>
-<script src="js/pohjaterava.js"></script>
-<script src="js/zoom.js"></script>
-<script src="js/plan-markup.js"></script>
-<script src="js/plan.js"></script>
-<script src="js/check.js"></script>
-<script src="js/purku.js"></script>
-<script src="js/seuranta.js"></script>
-<script src="js/kuvasta.js"></script>
-<script src="js/lampokuvat.js"></script>
-  <script src="js/yleiskuvat.js"></script>
-<script src="js/planimport.js"></script>
-<script src="js/kuntoarvio-data.js"></script>
-<script src="js/kalahto.js"></script>
-<script src="js/raportit.js"></script>
-  <script src="js/paketti.js"></script>
-  <script src="js/lahtotiedot.js"></script>
-  <script src="js/katselmus.js"></script>
-  <script src="js/jaa.js"></script>
-  <script src="js/kuntoarvio.js"></script>
-  <script src="js/akk.js"></script>
-  <script src="js/paikannus.js"></script>
-  <script src="js/tiiviys.js"></script>
-<script src="js/meter.js"></script>
-<script src="js/methodpicker.js"></script>
-<script src="js/learn.js"></script>
-<script src="js/kuvatunnistus.js"></script>
-<script src="js/autofill.js"></script>
-<script src="js/fieldfill.js"></script>
-<script src="js/komennot.js"></script>
-<script src="js/export.js"></script>
-<script src="js/taidot.js"></script>
-<script src="js/taidotnakyma.js"></script>
-<script src="js/opitnakyma.js"></script>
-<script src="js/editor.js"></script>
-<script src="js/vocabview.js"></script>
-<script src="js/planrooms.js"></script>
-<script src="js/obslist.js"></script>
-<script src="js/gallery.js"></script>
-<script src="js/muistio.js"></script>
-<script src="js/piirto.js"></script>
-<script src="js/pohjapdf.js"></script>
-<script src="js/sanelu.js"></script>
-<script src="js/kl-kayttajat.js"></script>
-<script src="js/kl-yhteiset.js"></script>
-<script src="js/kl-koti.js"></script>
-<script src="js/kl-kohde.js"></script>
-<script src="js/kl-valinta.js"></script>
-<script src="js/kl-kamera.js"></script>
-<script src="js/kl-lomake.js"></script>
+<div id="bootSplash" style="visibility:visible;position:fixed;inset:0;z-index:99990;background:#fff;color:#262626;border-top:4px solid #ED1C24;display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;">Ladataan…</div>
+
+<header class="topbar">
+  <img src="pbm-logo.png" alt="PBM">
+  <h1>Kenttälomakkeet</h1>
+  <button type="button" class="userchip" id="userChip" aria-label="Käyttäjä tällä laitteella">👤 —</button>
+</header>
+
+<div class="wrap">
+  <button type="button" class="dc-btn dc-btn-primary dc-btn-block kl-uusi" id="btnUusiKohde">＋ Uusi kohde</button>
+
+  <div class="section-label" id="draftsLabel" role="heading" aria-level="2" style="display:none;">Kesken olevat</div>
+  <div id="draftsList"></div>
+
+  <details class="admin" id="arkisto" style="display:none;">
+    <summary>Arkisto <span class="ark-n" id="arkistoN"></span></summary>
+    <div class="admin-body">
+      <p class="hint">Valmiit kohteet. Palauta kohde kesken oleviin, jos sitä pitää vielä täydentää.</p>
+      <div id="arkistoList"></div>
+    </div>
+  </details>
+
+  <details class="admin" id="adminSection">
+    <summary>Asetukset ja ylläpito</summary>
+    <div class="admin-body">
+      <h2 id="usersTitle">Käyttäjät</h2>
+      <p class="hint">Valittu käyttäjä tulee uusien kohteiden tutkijaksi. Pääkäyttäjät näkevät ylläpitotoiminnot, kuten menetelmien muokkauksen. Jos pääkäyttäjiä ei ole valittu, kaikki näkevät ylläpitotoiminnot.</p>
+      <div id="adminNote" class="hint" role="status" style="display:none;"></div>
+      <div id="userList"></div>
+      <div class="u-add admin-only">
+        <input type="text" id="newUserName" placeholder="Uuden käyttäjän nimi" autocomplete="off" maxlength="80" aria-label="Uuden käyttäjän nimi">
+        <button type="button" class="dc-btn dc-btn-primary" id="addUserBtn">Lisää</button>
+      </div>
+      <div class="u-error" id="userError" role="alert" style="display:none;"></div>
+
+      <h2>Kenttälomake</h2>
+      <label class="setting-row"><input type="checkbox" id="chkAskSave"> Kysy tallennuspaikka ladattaessa (raportointipaketti, pohjakuva, kuvat)</label>
+      <label class="setting-row"><input type="checkbox" id="chkDeviceSave"> Tallenna kamerakuvat myös laitteen kuviin</label>
+
+      <h2>Muut lomakkeet</h2>
+      <div id="formList"></div>
+      <div id="customFormsList"></div>
+      <div class="admin-only">
+      <a class="dc-btn dc-btn-block" href="editor.html">➕ Luo uusi lomakepohja</a>
+      <p class="hint">Lomake-editori toimii parhaiten tietokoneella.</p>
+
+      <h2 id="backupTitle">Varmuuskopio</h2>
+      <p class="hint">Tallenna omat lomakepohjat ja kenttälomakkeen menetelmät tiedostoksi tai palauta ne aiemmin tehdystä varmuuskopiosta. Varmuuskopio ei sisällä täytettyjä lomakkeita eikä valokuvia. Palautus korvaa samannumeroisten lomakkeiden nykyiset versiot.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button type="button" class="dc-btn dc-btn-primary" id="exportFormsBackup">Lataa varmuuskopio</button>
+        <button type="button" class="dc-btn" id="importFormsBackup">Palauta varmuuskopiosta</button>
+        <input type="file" id="formsBackupFile" accept=".json,application/json" style="display:none;">
+      </div>
+      <div id="backupStatus" role="status" aria-live="polite" style="font-size:14px;"></div>
+      </div>
+      <p class="hint" style="margin-top:8px;">Tiedot tallentuvat vain tähän laitteeseen. Vie kohteen raportointipaketti jokaisen kenttäpäivän päätteeksi. SharePoint-tallennus otetaan käyttöön myöhemmin.</p>
+    </div>
+  </details>
+</div>
+
+<footer class="note"><img src="pbm-logo.png" alt=""><span id="footerNote">PBM · Kenttälomakkeet</span></footer>
+
+<script>
+"use strict";
+/* =========================================================================
+   LOMAKEREKISTERI
+   Uuden lomakkeen lisääminen: kopioi yksi objekti alla olevaan FORMS-
+   taulukkoon ja täytä kentät. Ei muita muutoksia tarvita — sivu piirtää
+   kortin automaattisesti taulukon perusteella.
+
+   Kentät:
+     id       - yksilöivä tunniste (ei näy käyttäjälle)
+     title    - lomakkeen nimi
+     tag      - lyhyt standardi-/ohjeviite (esim. RT-kortin numero)
+     desc     - 1-2 lauseen kuvaus siitä, mihin lomake on tarkoitettu
+     icon     - yksi emoji tunnisteeksi
+     url      - polku tai osoite lomakkeeseen. Sama repo -> pelkkä
+                tiedostonimi (esim. "kuntoarvio.html"). Eri repo/sivusto
+                -> täysi osoite (https://...).
+     external - true, jos lomake on julkaistu toisessa sovelluksessa/
+                osoitteessa (näyttää pienen huomautuksen kortissa)
+   ========================================================================= */
+const FORMS = [
+  {
+    id: "kuntotutkimus",
+    title: "Kosteus- ja sisäilmatekninen kuntotutkimus",
+    tag: "Kenttätutkimus",
+    desc: "Kenttälomake kosteus- ja sisäilmateknisen kuntotutkimuksen tutkimusmenetelmien (aistinvarainen tarkastelu, pintakosteus, RH, merkkiainekoe, näytteet, lämpökuvaus ym.) kirjaamiseen.",
+    icon: "💧",
+    url: "kenttalomake.html",
+    external: false
+  }
+];
+
+function createFormCard(form){
+  const a = document.createElement("a");
+  a.className = "form-card";
+  a.href = form.url;
+
+  const top = document.createElement("div");
+  top.className = "fc-top";
+
+  const icon = document.createElement("div");
+  icon.className = "fc-icon";
+  icon.textContent = form.icon || "📋";
+  top.appendChild(icon);
+
+  const body = document.createElement("div");
+  body.className = "fc-body";
+
+  const title = document.createElement("div");
+  title.className = "fc-title";
+  title.textContent = form.title;
+  body.appendChild(title);
+
+  if (form.tag){
+    const tag = document.createElement("div");
+    tag.className = "fc-tag";
+    tag.textContent = form.tag;
+    body.appendChild(tag);
+  }
+
+  const desc = document.createElement("div");
+  desc.className = "fc-desc";
+  desc.textContent = form.desc || "";
+  body.appendChild(desc);
+
+  if (form.external){
+    const ext = document.createElement("div");
+    ext.className = "fc-external";
+    ext.textContent = "↗ Avautuu erillisestä sovelluksesta";
+    body.appendChild(ext);
+  }
+
+  top.appendChild(body);
+
+  const arrow = document.createElement("div");
+  arrow.className = "fc-arrow";
+  top.appendChild(arrow);
+
+  while (top.firstChild) a.appendChild(top.firstChild);
+  if (form.desc) a.title = form.desc;
+  return a;
+}
+
+function renderForms(){
+  const wrap = document.getElementById("formList");
+  wrap.innerHTML = "";
+  /* K6: kuntotutkimus aloitetaan Uusi kohde -painikkeesta; muut lomakkeet ovat täällä. */
+  FORMS.filter(f => f.id !== "kuntotutkimus").forEach(form => wrap.appendChild(createFormCard(form)));
+}
+
+function waitForSupabaseClient(cb, triesLeft){
+  if (typeof triesLeft !== "number") triesLeft = 100;
+  if (window.__supabaseClient) return cb(window.__supabaseClient);
+  if (triesLeft <= 0) return;
+  setTimeout(() => waitForSupabaseClient(cb, triesLeft - 1), 50);
+}
+
+function renderCustomForms(rows){
+  const wrap = document.getElementById("customFormsList");
+  wrap.innerHTML = "";
+  if (!rows || rows.length === 0){
+    if (!FORMS.some(f => f.id !== "kuntotutkimus")) wrap.innerHTML = '<p class="hint">Ei omia lomakepohjia. Ne luodaan lomake-editorilla.</p>';
+    return;
+  }
+  rows.forEach(row => {
+    wrap.appendChild(createFormCard({
+      title: row.title,
+      tag: row.tag,
+      desc: row.description,
+      icon: row.icon,
+      url: "form.html?id=" + encodeURIComponent(row.id)
+    }));
+  });
+}
+
+/* ---------- Kesken olevat lomakkeet (submissions) ---------- */
+const STATIC_FORM_URLS = {
+  kuntotarkastus: "kuntotarkastus.html",
+  kuntoarvio: "kuntoarvio.html",
+  "kuntoarvio-talo2000": "kuntoarvio-talo2000.html",
+  kenttalomake: "kenttalomake.html"
+};
+function resumeUrl(sub){
+  const base = STATIC_FORM_URLS[sub.form_key] || ("form.html?id=" + encodeURIComponent(sub.form_key));
+  const sep = base.indexOf("?") === -1 ? "?" : "&";
+  return base + sep + "submission=" + encodeURIComponent(sub.id);
+}
+function formatUpdatedAt(iso){
+  try{
+    const d = new Date(iso);
+    return d.toLocaleString("fi-FI", { day:"numeric", month:"numeric", year:"numeric", hour:"2-digit", minute:"2-digit" });
+  }catch(e){ return ""; }
+}
+async function renderDrafts(){
+  const wrap = document.getElementById("draftsList");
+  const label = document.getElementById("draftsLabel");
+  const arkWrap = document.getElementById("arkistoList");
+  let rows = [], local = [];
+  try{ rows = await window.SubmissionSync.listMySubmissions(); }catch(e){ rows = []; }
+  try{ local = await window.SubmissionSync.listLocalDrafts(); }catch(e){ local = []; }
+  const byId = {};
+  rows.forEach(r => { byId[r.id] = Object.assign({}, r); });
+  local.forEach(ld => { byId[ld.id] = Object.assign({}, byId[ld.id] || {}, ld); });
+  const all = Object.keys(byId).map(k => byId[k]).filter(r => r.form_key);
+  all.sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
+  const auki = all.filter(r => !r.archived_at), arkisto = all.filter(r => r.archived_at);
+  label.style.display = auki.length ? "" : "none";
+  wrap.innerHTML = auki.length ? "" : '<div class="empty-state">Ei kesken olevia kohteita.<br>Aloita painamalla ”Uusi kohde”.</div>';
+  auki.forEach(sub => wrap.appendChild(draftCard(sub)));
+  const ark = document.getElementById("arkisto");
+  ark.style.display = arkisto.length ? "" : "none";
+  document.getElementById("arkistoN").textContent = arkisto.length;
+  arkWrap.innerHTML = "";
+  arkisto.forEach(sub => arkWrap.appendChild(draftCard(sub)));
+}
+function draftCard(sub){
+  const card = document.createElement("div");
+  card.className = "draft-card";
+  const isKL = sub.form_key === "kenttalomake";
+  const meta = [isKL ? "" : (sub.form_label || sub.form_key), sub.inspector_name || "", formatUpdatedAt(sub.updated_at)].filter(Boolean).join(" · ");
+  card.innerHTML =
+    '<button type="button" class="dc-main" data-action="resume">' +
+      '<div class="dc-title">' + escapeHtmlLite(sub.title || "(nimetön)") + '</div>' +
+      '<div class="dc-meta">' + escapeHtmlLite(meta) + '</div>' +
+      (sub.meta ? '<div class="dc-tags">' + (sub.meta.kirjauksia ? '<span class="tag">' + sub.meta.kirjauksia + (sub.meta.kirjauksia === 1 ? " kirjaus" : " kirjausta") + '</span>' : "") +
+        (sub.meta.viety ? '<span class="tag ok">✓ Viety ' + escapeHtmlLite(sub.meta.viety) + '</span>' : (sub.meta.kirjauksia ? '<span class="tag warn">Ei viety</span>' : "")) + '</div>' : "") +
+    '</button>' +
+    '<button type="button" class="dc-more" data-action="more" aria-label="Kohteen toiminnot">⋯</button>';
+  const resume = () => { window.location.href = resumeUrl(sub); };
+  card.querySelector('[data-action="resume"]').addEventListener("click", resume);
+  card.querySelector('[data-action="more"]').addEventListener("click", () => {
+    window.AppUI.sheet(sub.title || "(nimetön)", [
+      { label:"Avaa", icon:"▶", onSelect:resume },
+      sub.archived_at
+        ? { label:"Palauta kesken oleviin", icon:"↩", onSelect: async () => { await window.SubmissionSync.archiveLocalDraft(sub.id, false); renderDrafts(); } }
+        : { label:"Arkistoi (valmis)", icon:"🗄", onSelect: async () => {
+            if (sub.meta && sub.meta.kirjauksia && !sub.meta.viety){
+              const ok = await window.AppUI.confirm({ title:"Raportointipakettia ei ole viety", text:"Kirjaukset ovat vain tässä laitteessa. Arkistoitu kohde säilyy laitteella, ja sen voi palauttaa milloin tahansa.", ok:"Arkistoi silti", cancel:"Peruuta" });
+              if (!ok) return;
+            }
+            await window.SubmissionSync.archiveLocalDraft(sub.id, true); renderDrafts();
+          } },
+      { label:"Poista…", icon:"🗑", danger:true, onSelect: async () => {
+        const ok1 = await window.AppUI.confirm({ title:"Poistetaanko pysyvästi?",
+          text:'"' + (sub.title || "(nimetön)") + '" – kaikki kirjaukset ja valokuvat poistuvat tästä laitteesta, eikä poistoa voi perua.',
+          ok:"Jatka poistoa…", cancel:"Säilytä", danger:true });
+        if (!ok1) return;
+        const ok2 = await window.AppUI.confirm({ title:"Viimeinen vahvistus", text:"Poistetaanko kohde ja sen kuvat lopullisesti?", ok:"Poista pysyvästi", cancel:"Säilytä", danger:true });
+        if (!ok2) return;
+        try{ await window.SubmissionSync.deleteSubmission(sub.id); }catch(err){ try{ await window.SubmissionSync.poistaKohteenTietokanta(sub.id); await window.SubmissionSync.forgetLocalDraft(sub.id); }catch(e){} }
+        renderDrafts();
+      }}
+    ]);
+  });
+  return card;
+}
+function friendlyErr(e){
+  try{ console.warn("Virhe", e); }catch(_){}
+  if (!navigator.onLine) return "Ei verkkoyhteyttä. Lomakkeet ja keskeneräiset työt näkyvät, kun yhteys palaa.";
+  return "Yritä päivittää sivu. Jos virhe toistuu, tarkista yhteys ja kirjautuminen.";
+}
+function escapeHtmlLite(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+/* ---------- Käyttäjät ---------- */
+function showUserError(msg){
+  const box = document.getElementById("userError");
+  box.textContent = msg || "";
+  box.style.display = msg ? "" : "none";
+}
+function userErrText(err){
+  const st = window.AppUsers ? window.AppUsers.status() : { tableMissing:false };
+  if (st.tableMissing){
+    return "Supabase ei löydä taulua app_users. Aja supabase-kayttajat.sql SQL-editorissa ja suorita sen jälkeen: notify pgrst, 'reload schema';";
+  }
+  if (err && err.message && /jo olemassa|Anna käyttäjän/.test(err.message)) return err.message;
+  const detail = err ? [err.code, err.message].filter(Boolean).join(": ") : "";
+  return "Toiminto epäonnistui" + (detail ? " (" + detail + ")" : "") + ". " + friendlyErr(err);
+}
+function renderUserUi(){
+  if (!window.AppUsers) return;
+  const names = window.AppUsers.names();
+  const active = window.AppUsers.getActive();
+  const chip = document.getElementById("userChip");
+  chip.textContent = "👤 " + (active ? active.split(" ")[0] : (names.length ? "Valitse" : "Lisää käyttäjä")) + " ▾";
+  chip.setAttribute("aria-label", "Käyttäjä tällä laitteella: " + (active || "ei valittu"));
+
+  const list = document.getElementById("userList");
+  list.innerHTML = "";
+  if (!names.length){
+    list.innerHTML = '<div class="empty-state" style="padding:12px 0;">Ei vielä käyttäjiä.</div>';
+  }
+  /* Pääkäyttäjät: vain pääkäyttäjä voi muuttaa valintaa (tai kuka tahansa,
+     jos ketään ei ole vielä valittu). */
+  const canAdmin = window.AppUsers.activeIsAdmin ? window.AppUsers.activeIsAdmin() : true;
+  const st0 = window.AppUsers.status();
+  document.querySelectorAll(".admin-only").forEach(el => { el.style.display = canAdmin ? "" : "none"; });
+  const note = document.getElementById("adminNote");
+  const adminNames = window.AppUsers.admins ? window.AppUsers.admins() : [];
+  if (st0.adminColumnMissing && canAdmin){
+    note.style.display = "";
+    note.textContent = "Pääkäyttäjien valinta otetaan käyttöön ajamalla supabase-paakayttajat.sql Supabasen SQL-editorissa.";
+  }else if (!canAdmin){
+    note.style.display = "";
+    note.textContent = "Ylläpitotoiminnot näkyvät pääkäyttäjille (" + adminNames.join(", ") + "). Pyydä heitä tekemään muutokset.";
+  }else note.style.display = "none";
+
+  window.AppUsers.list().forEach(u => {
+    const row = document.createElement("div");
+    row.className = "u-row";
+    const admin = u.is_admin === true;
+    row.innerHTML = '<div class="u-name">' + escapeHtmlLite(u.name) + (admin && !canAdmin ? ' <span class="u-admin-tag">Pääkäyttäjä</span>' : '') + '</div>' +
+      (canAdmin && !st0.adminColumnMissing
+        ? '<label class="u-admin"><input type="checkbox" data-admin="' + escapeHtmlLite(u.id) + '"' + (admin ? " checked" : "") + '> Pääkäyttäjä</label>'
+        : '') +
+      (canAdmin ? '<button type="button" class="dc-btn dc-btn-danger" data-id="' + escapeHtmlLite(u.id) + '">Poista</button>' : '');
+    const chk = row.querySelector("[data-admin]");
+    if (chk) chk.addEventListener("change", async () => {
+      showUserError("");
+      /* Varmistus, ettei poista viimeistä pääkäyttäjää vahingossa omalta itseltään. */
+      if (!chk.checked && u.name === window.AppUsers.getActive() && adminNames.length === 1 && adminNames[0] === u.name){
+        const ok = await window.AppUI.confirm({ title:"Poistetaanko viimeinen pääkäyttäjä?",
+          text:"Kun pääkäyttäjiä ei ole, kaikki käyttäjät näkevät taas ylläpitotoiminnot.", ok:"Poista pääkäyttäjyys", cancel:"Peruuta" });
+        if (!ok){ chk.checked = true; return; }
+      }
+      try{ await window.AppUsers.setAdmin(u.id, chk.checked); }
+      catch(err){
+        chk.checked = !chk.checked;
+        showUserError(err && err.adminColumnMissing
+          ? "Pääkäyttäjäsarake puuttuu tietokannasta. Aja supabase-paakayttajat.sql Supabasen SQL-editorissa."
+          : userErrText(err));
+      }
+    });
+    const delBtn = row.querySelector("[data-id]");
+    if (delBtn) delBtn.addEventListener("click", async () => {
+      if (!(await window.AppUI.confirm({ title:'Poistetaanko käyttäjä "' + u.name + '"?', text:"Jo tehdyt lomakkeet säilyttävät suorittajan nimen.", ok:"Poista käyttäjä", cancel:"Peruuta", danger:true }))) return;
+      showUserError("");
+      try{ await window.AppUsers.remove(u.id); }
+      catch(err){ showUserError(userErrText(err)); }
+    });
+    list.appendChild(row);
+  });
+  const st = window.AppUsers.status();
+  if (st.tableMissing) showUserError(userErrText(null));
+  else if (st.error) showUserError("Käyttäjien haku epäonnistui (" + [st.error.code, st.error.message].filter(Boolean).join(": ") + ")");
+}
+(function initUserUi(){
+  function openUserAdmin(){
+    const d = document.getElementById("adminSection");
+    d.open = true;
+    document.getElementById("usersTitle").scrollIntoView({ block:"start", behavior:"smooth" });
+    setTimeout(() => document.getElementById("newUserName").focus({ preventScroll:true }), 400);
+  }
+  document.getElementById("userChip").addEventListener("click", () => {
+    const names = window.AppUsers ? window.AppUsers.names() : [];
+    const active = window.AppUsers ? window.AppUsers.getActive() : "";
+    window.AppUI.sheet("Käyttäjä tällä laitteella", names.map(n => ({
+      label:n, icon:n === active ? "✓" : "\u2003", onSelect:() => window.AppUsers.setActive(n)
+    })).concat([{ label:"Hallitse käyttäjiä…", icon:"⚙", onSelect:openUserAdmin }]));
+  });
+  async function addUser(){
+    const input = document.getElementById("newUserName");
+    showUserError("");
+    try{
+      const u = await window.AppUsers.add(input.value);
+      input.value = "";
+      if (!window.AppUsers.getActive()) window.AppUsers.setActive(u.name);
+    }catch(err){ showUserError(userErrText(err)); }
+  }
+  document.getElementById("addUserBtn").addEventListener("click", addUser);
+  document.getElementById("newUserName").addEventListener("keydown", e => {
+    if (e.key === "Enter"){ e.preventDefault(); addUser(); }
+  });
+  window.addEventListener("appusers:changed", () => {
+    renderUserUi();
+    if (window.SubmissionSync) renderDrafts();  // aktiivinen käyttäjä vaikuttaa ryhmien järjestykseen
+  });
+  renderUserUi();
+})();
+
+/* Vakiolomakepohjat laitteen tietokantaan (kerran laitetta kohden; poistettua ei tuoda uudelleen) */
+async function tuoOletuspohjat(client){
+  const pohjat = [window.KA_DEF, window.KT_DEF, window.KA_T2000_DEF].filter(Boolean);
+  for (const def of pohjat){
+    const slug = def.meta && def.meta.legacySlug, lippu = "pbm_oletuspohja_" + slug;
+    try{
+      if (!slug || localStorage.getItem(lippu)) continue;
+      const ole = await client.from("forms").select("id").contains("definition", { meta: { legacySlug: slug } }).limit(1);
+      if (!ole.error && !(ole.data && ole.data.length)){
+        await client.from("forms").insert({ title: def.meta.title, tag: def.meta.tag || null, description: def.meta.desc || null, icon: def.meta.icon || "📋", definition: def });
+      }
+      localStorage.setItem(lippu, "1");
+    }catch(err){ console.warn("Lomakepohjan tuonti", slug, err); }
+  }
+}
+
+waitForSupabaseClient(async (supabaseClient) => {
+  await tuoOletuspohjat(supabaseClient);
+  const { data, error } = await supabaseClient
+    .from("forms")
+    .select("id,title,tag,description,icon,updated_at")
+    .order("updated_at", { ascending:false });
+  if (error){
+    const wrap = document.getElementById("customFormsList");
+    wrap.innerHTML = '<div class="empty-state">Omien lomakkeiden haku epäonnistui. ' +
+      friendlyErr(error).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])) +
+      '</div>';
+    return;
+  }
+  renderCustomForms(data);
+});
+
+waitForSupabaseClient(() => { renderDrafts(); });
+
+/* ---------- Lomakepohjien varmuuskopiointi ----------
+   Tallentaa forms-taulun lomakepohjat sekä kenttalomake.html:n
+   muokatut tutkimusmenetelmät/kenttärakenteet (custom_methods.methods).
+   Täytettyjä tarkastuksia, havaintoja tai valokuvia ei lueta mukaan.
+*/
+const BACKUP_FORMAT = "pbm-lomakepohjat-backup";
+const BACKUP_VERSION = 2;
+const METHODS_STORAGE_KEY = "kenttalomake_custom_methods_v1";
+const backupButton = document.getElementById("exportFormsBackup");
+const restoreButton = document.getElementById("importFormsBackup");
+const backupFileInput = document.getElementById("formsBackupFile");
+const backupStatus = document.getElementById("backupStatus");
+
+function setBackupStatus(message, isError){
+  backupStatus.textContent = message;
+  backupStatus.style.color = isError ? "#a12622" : "var(--ink-soft)";
+}
+
+function downloadJsonFile(data, filename){
+  const blob = new Blob([JSON.stringify(data)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+backupButton.addEventListener("click", async () => {
+  if (!window.__supabaseClient){ setBackupStatus("Yhteys ei ole vielä valmis. Yritä hetken kuluttua uudelleen.", true); return; }
+  backupButton.disabled = true;
+  setBackupStatus("Luodaan varmuuskopiota…", false);
+  try {
+    const { data, error } = await window.__supabaseClient.from("forms").select("id,title,tag,description,icon,definition,created_at,updated_at").order("title", { ascending:true });
+    if (error) throw error;
+    /* Osiolista on sarakkeessa settings (supabase-osiot.sql); vanhassa tietokannassa sitä ei ole. */
+    let { data: methodsRow, error: methodsError } = await window.__supabaseClient.from("custom_methods").select("methods,settings").maybeSingle();
+    if (methodsError && (methodsError.code === "42703" || /settings/.test(methodsError.message || ""))){
+      ({ data: methodsRow, error: methodsError } = await window.__supabaseClient.from("custom_methods").select("methods").maybeSingle());
+    }
+    if (methodsError) throw methodsError;
+    let osiot = methodsRow && methodsRow.settings && Array.isArray(methodsRow.settings.osiot) ? methodsRow.settings.osiot : null;
+    if (!osiot){ try{ const lo = JSON.parse(localStorage.getItem("kenttalomake_osiot_v1") || "null"); if (Array.isArray(lo)) osiot = lo; }catch(_){} }
+    let methods = methodsRow && Array.isArray(methodsRow.methods) ? methodsRow.methods : null;
+    // Jos pilvessä ei ole vielä muokattuja menetelmiä, ota mukaan tämän laitteen kopio.
+    if (!methods) {
+      try {
+        const localMethods = JSON.parse(localStorage.getItem(METHODS_STORAGE_KEY) || "null");
+        if (Array.isArray(localMethods)) methods = localMethods;
+      } catch (_) {}
+    }
+    const backup = { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: new Date().toISOString(), forms: data || [], kenttalomake: { methods: methods || [], osiot: osiot || [] } };
+    const date = new Date().toISOString().slice(0, 10);
+    downloadJsonFile(backup, "lomakepohjat-varmuuskopio-" + date + ".json");
+    setBackupStatus("Varmuuskopio luotu (" + backup.forms.length + " lomakepohjaa ja " + (methods || []).length + " kenttälomakkeen menetelmää/kenttärakennetta). Täytettyjä tarkastuksia ei tallenneta.", false);
+  } catch (err) {
+    setBackupStatus("Varmuuskopion luonti epäonnistui: " + (err.message || "Tuntematon virhe"), true);
+  } finally {
+    backupButton.disabled = false;
+  }
+});
+
+restoreButton.addEventListener("click", () => {
+  backupFileInput.value = "";
+  backupFileInput.click();
+});
+
+backupFileInput.addEventListener("change", async () => {
+  const file = backupFileInput.files && backupFileInput.files[0];
+  if (!file) return;
+  if (!window.__supabaseClient){ setBackupStatus("Yhteys ei ole vielä valmis. Yritä hetken kuluttua uudelleen.", true); return; }
+  let backup;
+  try {
+    backup = JSON.parse(await file.text());
+  } catch (_) {
+    setBackupStatus("Tiedosto ei ole kelvollinen JSON-varmuuskopio.", true);
+    return;
+  }
+  if (!backup || backup.format !== BACKUP_FORMAT || ![1, 2].includes(backup.version) || !Array.isArray(backup.forms)) {
+    setBackupStatus("Tiedosto ei ole tämän sovelluksen tukema lomakepohjien varmuuskopio.", true);
+    return;
+  }
+  const backedUpMethods = backup.version >= 2 ? backup.kenttalomake && backup.kenttalomake.methods : null;
+  if (backup.version >= 2 && (!Array.isArray(backedUpMethods) || !backedUpMethods.every(m => m && typeof m === "object" && typeof m.id === "string" && Array.isArray(m.fields)))) {
+    setBackupStatus("Varmuuskopion kenttälomakkeen menetelmä- tai kenttärakenne ei ole kelvollinen. Mitään ei palautettu.", true);
+    return;
+  }
+  const valid = backup.forms.every(row => row && typeof row.id === "string" && row.id.length > 0 && typeof row.title === "string" && row.definition && typeof row.definition === "object");
+  if (!valid) {
+    setBackupStatus("Varmuuskopio sisältää puutteellisia lomaketietoja. Mitään ei palautettu.", true);
+    return;
+  }
+  const methodCount = Array.isArray(backedUpMethods) ? backedUpMethods.length : 0;
+  const restoreMessage = "Palautetaanko " + backup.forms.length + " lomakepohjaa" + (backup.version >= 2 ? " sekä " + methodCount + " kenttälomakkeen menetelmää/kenttärakennetta" : "") + "? Samalla tunnisteella olevat tiedot korvataan varmuuskopion versiolla. Muita lomakkeita ei poisteta.";
+  if (!(await window.AppUI.confirm({ title:"Palautetaanko varmuuskopio?", text:restoreMessage, ok:"Palauta", cancel:"Peruuta" }))) return;
+
+  restoreButton.disabled = true;
+  backupButton.disabled = true;
+  setBackupStatus("Palautetaan lomakepohjia…", false);
+  try {
+    // Upsert palauttaa myös aiemmin poistetut rivit alkuperäisillä tunnisteilla.
+    // Lähetetään vain lomakepohjan tarvitsemat sarakkeet, ei mahdollisia ylimääräisiä kenttiä.
+    const rows = backup.forms.map(row => ({
+      id: row.id,
+      title: row.title,
+      tag: row.tag ?? null,
+      description: row.description ?? null,
+      icon: row.icon ?? "📋",
+      definition: row.definition,
+      ...(row.created_at ? { created_at: row.created_at } : {}),
+      ...(row.updated_at ? { updated_at: row.updated_at } : {})
+    }));
+    if (rows.length) {
+      const { error } = await window.__supabaseClient.from("forms").upsert(rows, { onConflict: "id" });
+      if (error) throw error;
+    }
+    if (backup.version >= 2) {
+      // Päivitä myös paikallinen kopio, jotta kenttalomake.html käyttää palautettuja rakenteita heti.
+      localStorage.setItem(METHODS_STORAGE_KEY, JSON.stringify(backedUpMethods));
+      const restoredOsiot = backup.kenttalomake && Array.isArray(backup.kenttalomake.osiot) ? backup.kenttalomake.osiot : null;
+      const restoreRow = { methods: backedUpMethods, updated_at: new Date().toISOString() };
+      if (restoredOsiot){
+        restoreRow.settings = { osiot: restoredOsiot };
+        localStorage.setItem("kenttalomake_osiot_v1", JSON.stringify(restoredOsiot));
+      }
+      let { error: methodsRestoreError } = await window.__supabaseClient.from("custom_methods").upsert(restoreRow, { onConflict: "user_id" });
+      if (methodsRestoreError && restoreRow.settings && (methodsRestoreError.code === "42703" || /settings/.test(methodsRestoreError.message || ""))){
+        delete restoreRow.settings;
+        ({ error: methodsRestoreError } = await window.__supabaseClient.from("custom_methods").upsert(restoreRow, { onConflict: "user_id" }));
+      }
+      if (methodsRestoreError) throw methodsRestoreError;
+    }
+    setBackupStatus("Palautus valmis (" + rows.length + " lomakepohjaa" + (backup.version >= 2 ? " ja " + methodCount + " kenttälomakkeen menetelmää/kenttärakennetta" : "") + "). Päivitä sivu tai avaa kenttälomake uudelleen, jotta palautetut muutokset tulevat käyttöön.", false);
+    const { data, error } = await window.__supabaseClient.from("forms").select("id,title,tag,description,icon,updated_at").order("updated_at", { ascending:false });
+    if (!error) renderCustomForms(data || []);
+  } catch (err) {
+    setBackupStatus("Palautus epäonnistui: " + (err.message || "Tuntematon virhe") + ". Tarkista käyttöoikeudet ja yritä uudelleen.", true);
+  } finally {
+    restoreButton.disabled = false;
+    backupButton.disabled = false;
+  }
+});
+
+renderForms();
+document.getElementById("footerNote").textContent = "PBM · Kenttälomakkeet · versio 2.0";
+document.getElementById("btnUusiKohde").addEventListener("click", () => { window.location.href = "kenttalomake.html"; });
+(function asetukset(){
+  const ASK = "kenttalomake_ask_save_location_v1", DEV = "kenttalomake_save_camera_to_device";
+  const a = document.getElementById("chkAskSave"), d = document.getElementById("chkDeviceSave");
+  try{ a.checked = localStorage.getItem(ASK) !== "0"; d.checked = localStorage.getItem(DEV) !== "0"; }catch(e){}
+  a.addEventListener("change", () => { try{ localStorage.setItem(ASK, a.checked ? "1" : "0"); }catch(e){} });
+  d.addEventListener("change", () => { try{ localStorage.setItem(DEV, d.checked ? "1" : "0"); }catch(e){} });
+})();
+window.addEventListener("pageshow", (e) => { if (e.persisted) renderDrafts(); });
+</script>
 </body>
 </html>

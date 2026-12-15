@@ -1,0 +1,711 @@
+/* =========================================================================
+   kl-nakymat.js – Kenttälomake 2:n näkymät (K6, Teemu 15.12.2026)
+
+   Alkuperäisen Kenttälomakkeen näkymät pysyvät, mutta
+   - uusi kohde: ensin lähtötietopaketti (uusiKohde), sitten kohteen tiedot auki:
+     raporttityyppi, perustiedot, tarkistuslista ja liitteet
+   - kohdesivu: pohjakuva tiloineen (tilan napautus aloittaa kirjauksen siihen
+     kohtaan, Piirrä ja merkitse), tehdyt kirjaukset (menetelmä, tunnus ja tila,
+     alla tarkennus), Purku ja raportti, Lisää toimintoja, alapalkissa
+     Muistiinpanot ja Uusi kirjaus
+   - Valitse menetelmä: Yleiskuva, suunnitelman menetelmät ja haku
+   - kamera (kl-kamera.js) menetelmän valinnan jälkeen
+   - kirjauksen tiedot: sijainti pohjakuvasta ja tilatunnus Osion tilalla,
+     valokuvat pikkukuvina, Sijainti pohjakuvalla -kortti pois
+   - muistiinpanot, yleiskuvat, pohjakuvan merkinnät, lämpökuvaus, purku
+   Asennus: KL_asenna() käynnistyksessä (ennen tietojen lukemista).
+   ========================================================================= */
+(function () {
+  "use strict";
+  const T = () => window.KLT;
+  const esc = (s) => escapeHtml(s == null ? "" : String(s));
+  const ALK = {};
+  const UUDET = ["project", "uusiKohde", "methodSelect", "kamera", "entryForm", "muistio", "yleiskuvat", "pohjaMerk", "lampo", "purku"];
+  let esivalinta = {};          // uuden kirjauksen tila, kohta pohjakuvassa ja suunnitelman kohta
+  let kameraKirjaus = null;      // { entry, uusi, yk }
+  let seuraavaksiValinta = null; // Tallenna + uusi: tila seuraavaan kirjaukseen
+  let naytaKaikki = false;
+
+  /* ---------- Asennus ---------- */
+  function asenna() {
+    T().taydennaMenetelmat();
+    ALK.renderView = _renderView; ALK.navBack = navBack; ALK.loadState = loadState; ALK.startEntryForPlanItem = startEntryForPlanItem;
+    ALK.saveEntryForm = saveEntryForm;
+    _renderView = renderView;
+    navBack = takaisin;
+    loadState = async function () {
+      await ALK.loadState();
+      const k = T().d();
+      if (!project.nimi && !entries.length && !k.alustettu && !floorPlanBlob) {
+        k.muokkaus = true; k.alustettu = true;
+        view = "uusiKohde";
+        render();
+      }
+    };
+    startEntryForPlanItem = async function (it) { aloitaKohdasta(it); };
+    commonFieldsFor = function () { return []; };
+    ALK.fillTutkijaSelect = fillTutkijaSelect;
+    fillTutkijaSelect = function (sel) { ALK.fillTutkijaSelect(sel); if (sel) lisaaUusiTutkija(sel); };
+    exportWord = function () { view = "purku"; render(); };
+    renderEntriesCard = kirjauksetKortti;
+    renderAttachmentsCard = liitteetKortti;
+  }
+  window.KL_asenna = asenna;
+
+  /* ---------- Reititys ---------- */
+  function renderView() {
+    if (!UUDET.includes(view)) {
+      document.body.classList.remove("klc-auki", "kl-alapalkki-on");
+      if (view === "methodsManage") { ALK.renderView(); topBack = { fn: () => { view = "project"; render(); }, label: "Takaisin kohteeseen" }; return; }
+      return ALK.renderView();
+    }
+    stopDictation();
+    const app = document.getElementById("app"), footer = document.getElementById("footer"), title = document.getElementById("topTitle");
+    app.innerHTML = ""; footer.innerHTML = "";
+    document.body.classList.toggle("klc-auki", view === "kamera");
+    document.body.classList.toggle("kl-alapalkki-on", view === "project" && !T().d().muokkaus);
+    if (view === "project") return kohdesivu(app, footer, title);
+    if (view === "uusiKohde") return uusiKohde(app, footer, title);
+    if (view === "methodSelect") return valinta(app, footer, title);
+    if (view === "kamera") return window.KLKamera ? KLKamera.nakyma(app, kameraKirjaus) : (view = "entryForm", render());
+    if (view === "entryForm") return lomake(app, footer, title);
+    if (view === "muistio") return muistio(app, footer, title);
+    if (view === "yleiskuvat") return yleiskuvat(app, footer, title);
+    if (view === "pohjaMerk") return pohjaMerkinnat(app, footer, title);
+    if (view === "lampo") return window.KLLampo ? KLLampo.nakyma(app, footer, title) : null;
+    if (view === "purku") return purku(app, footer, title);
+  }
+  async function takaisin() {
+    if (view === "kamera") { if (window.KLKamera) await KLKamera.sulje(true); return; }
+    if (["methodSelect", "muistio", "yleiskuvat", "pohjaMerk", "lampo", "purku"].includes(view)) { view = "project"; render(); return; }
+    if (view === "methodsManage") { view = "project"; render(); return; }
+    if (view === "uusiKohde") { window.location.href = "index.html"; return; }
+    return ALK.navBack();
+  }
+  const tausta = (fn, label) => { topBack = { fn, label }; };
+
+  /* ---------- Uusi kohde: 1. lähtötietopaketti ---------- */
+  function uusiKohde(app, footer, title) {
+    title.textContent = "Uusi kohde";
+    tausta(() => { window.location.href = "index.html"; }, "Takaisin etusivulle");
+    const c = el(`<div class="card"><h2>Lähtötietopaketti</h2>
+      <p style="margin:0 0 12px">Jos kohteesta on tehty lähtötietopaketti, tuo se ensin. Raporttityyppi, kohteen tiedot, tarkistuslista, pohjakuva ja tilat täyttyvät siitä, ja voit muokata niitä.</p>
+      <label class="btn btn-primary btn-block">⬇ Tuo lähtötietopaketti (.zip)<input type="file" accept=".zip,.json,application/zip,application/json" style="display:none"></label>
+      <button type="button" class="btn btn-outline btn-block" style="margin-top:10px" data-ilman>Ei pakettia: syötä tiedot käsin</button></div>`);
+    c.querySelector("input").onchange = async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) await tuo(f, true); };
+    c.querySelector("[data-ilman]").onclick = () => { view = "project"; render(); };
+    app.appendChild(c);
+    app.appendChild(el('<p class="hint" style="text-align:center">Paketin voi tuoda myöhemminkin kohteen tiedoista.</p>'));
+  }
+  async function tuo(f, uusi) {
+    setSyncStatus("Luetaan pakettia…");
+    try {
+      const r = await T().tuoPaketti(f);
+      toast("Lähtötietopaketti tuotu: " + r.kohtia + " suunnitelman kohtaa, " + r.tiloja + " tilaa" + (r.pohjakuva ? ", pohjakuva" : ""));
+      view = "project"; render();
+    } catch (err) { console.error(err); toast("Paketin tuonti epäonnistui: " + (err.message || err)); setSyncStatus("Tallennettu laitteelle", "ok"); }
+    void uusi;
+  }
+
+  /* ---------- Kohdesivu ---------- */
+  function kohdesivu(app, footer, title) {
+    const k = T().d();
+    title.textContent = (project.nimi || "").trim() || "Kohteen tiedot";
+    if (k.muokkaus) {
+      app.appendChild(pakettiKortti(k));
+      app.appendChild(raporttiKortti(k));
+      app.appendChild(kohdeLomake(k));
+      app.appendChild(renderStudyPlanCard());
+      app.appendChild(liitteetKortti(true));
+      app.appendChild(lisaaToimintoja(true));
+      return;
+    }
+    const draft = renderPendingDraftCard(); if (draft) app.appendChild(draft);
+    app.appendChild(kohdeTiivis(k));
+    app.appendChild(renderStudyPlanCard());
+    app.appendChild(liitteetKortti(false));
+    if (floorPlanBlob) app.appendChild(pohjakuvaKortti());
+    app.appendChild(kirjauksetKortti());
+    const puute = entries.filter((e) => { const m = T().menetelma(e.methodId); return m && findMissingRequired(e, m).length; }).length;
+    const p = el(`<button type="button" class="card kl-purku"><span class="grow"><b>Purku ja raportti</b><span class="hint" style="display:block;margin:2px 0 0">${esc(puute ? "Täydennettävää " + puute + " kirjauksessa · tee autossa tai toimistolla" : entries.length ? (k.viety ? "Raportointipaketti viety " + new Date(k.viety).toLocaleDateString("fi-FI") : "Kirjaukset valmiina · raportointipaketti") : "Kun kirjaukset on tehty")}</span></span><span class="kl-nuoli">›</span></button>`);
+    p.onclick = () => { view = "purku"; render(); };
+    app.appendChild(p);
+    app.appendChild(lisaaToimintoja(false));
+    footer.innerHTML = '<div class="footer-row kl-alapalkki"><button type="button" class="btn btn-outline" id="klMuistio">✎ Muistiinpanot' + (k.muistio.length ? " (" + k.muistio.length + ")" : "") + '</button><button type="button" class="btn btn-primary" id="btnAddMethod">+ Uusi kirjaus</button></div>';
+    footer.querySelector("#klMuistio").onclick = () => { view = "muistio"; render(); };
+    footer.querySelector("#btnAddMethod").onclick = () => { esivalinta = {}; view = "methodSelect"; render(); };
+    if (window.__klJalkiToast) { const t = window.__klJalkiToast; window.__klJalkiToast = null; setTimeout(() => toast(t), 250); }
+  }
+  function pakettiKortti(k) {
+    if (!k.pakettiTuotu) {
+      const c = el(`<div class="card"><h2>Lähtötietopaketti</h2><div class="hint" style="margin:0 0 10px">Jos kohteesta on lähtötietopaketti, tuo se. Tiedot täyttyvät alle, ja voit muokata niitä.</div>
+        <label class="btn btn-outline btn-block">⬇ Tuo lähtötietopaketti<input type="file" accept=".zip,.json,application/zip,application/json" style="display:none"></label></div>`);
+      c.querySelector("input").onchange = async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) await tuo(f); };
+      return c;
+    }
+    const c = el(`<div class="card"><h2>Lähtötietopaketti <span class="kl-ok-t">✓ tuotu ${esc(new Date(k.pakettiTuotu).toLocaleDateString("fi-FI"))}</span></h2></div>`);
+    if (!k.ohitetut.length) c.appendChild(el('<div class="hint" style="margin:0">Paketin tiedot otettiin käyttöön. Tarkista ne alla.</div>'));
+    else {
+      c.appendChild(el('<div class="hint" style="margin:0 0 6px">Näitä ei otettu käyttöön, koska ne olivat paketissa epävarmoja, korvaisivat jo kirjatun tiedon tai puuttuivat aineistosta.</div>'));
+      k.ohitetut.forEach((o) => {
+        const r = el(`<div class="kl-ohitettu"><div class="grow"><b>${esc(o.ryhma ? o.ryhma + ": " : "")}${esc(o.otsikko)}</b>${o.huom ? '<div class="hint" style="margin:2px 0 0">' + esc(o.huom) + "</div>" : ""}</div>
+          ${o.raaka ? '<button type="button" class="btn btn-sm btn-outline" data-ota>Ota käyttöön</button>' : ""}<button type="button" class="kl-pois" data-pois aria-label="Piilota">✕</button></div>`);
+        const ota = r.querySelector("[data-ota]");
+        if (ota) ota.onclick = () => { if (T().otaKayttoon(o)) { scheduleAutosave(); render(); toast("Otettu käyttöön"); } };
+        r.querySelector("[data-pois]").onclick = () => { k.ohitetut = k.ohitetut.filter((x) => x.id !== o.id); scheduleAutosave(); render(); };
+        c.appendChild(r);
+      });
+    }
+    const lbl = el('<label class="btn btn-ghost btn-sm" style="margin-top:6px">Tuo paketti uudelleen<input type="file" accept=".zip,.json,application/zip,application/json" style="display:none"></label>');
+    lbl.querySelector("input").onchange = async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) await tuo(f); };
+    c.appendChild(lbl);
+    return c;
+  }
+  function raporttiKortti(k) {
+    const c = el(`<div class="card"><h2>Raporttityyppi</h2><label class="req" for="klRap">Mikä raportti kohteesta tehdään?</label>
+      <select id="klRap"><option value="">— valitse —</option>${T().RAPORTIT.map((r) => '<option value="' + r.id + '"' + (r.id === k.raportti ? " selected" : "") + ">" + esc(r.nimi) + "</option>").join("")}</select>
+      ${k.raportti && k.raporttiLahde ? '<div class="hint">Lähtötiedoista: ' + esc(k.raporttiLahde) + "</div>" : ""}</div>`);
+    c.querySelector("select").onchange = (e) => { k.raportti = e.target.value || ""; k.raporttiLahde = ""; scheduleAutosave(); };
+    return c;
+  }
+  function kohdeLomake(k) {
+    const c = el(`<div class="card"><h2>Kohde</h2>
+      <label class="req" for="p_nimi">Kohteen nimi / osoite</label><input type="text" id="p_nimi" autocomplete="off" placeholder="esim. Asunto Oy Kotikuja 3">
+      <label for="p_osoite">Osoite</label><input type="text" id="p_osoite" autocomplete="off" placeholder="Katuosoite, postinumero ja kunta">
+      <label for="p_tilaaja">Tilaaja</label><input type="text" id="p_tilaaja" autocomplete="off" placeholder="Tilaajan nimi">
+      <label for="p_yhteys">Tilaajan yhteyshenkilö</label><input type="text" id="p_yhteys" autocomplete="off" placeholder="Nimi, titteli, puhelin">
+      <label for="p_projnro">Projektinumero</label><input type="text" id="p_projnro" autocomplete="off" placeholder="esim. 26XXXX">
+      <label class="req" for="p_tutkija">Tutkijan nimi</label><select id="p_tutkija"></select>
+      <label for="p_pvm">Päivämäärä</label><input type="date" id="p_pvm" autocomplete="off">
+      <button type="button" class="btn btn-primary btn-block" id="p_done" style="margin-top:14px">Valmis</button></div>`);
+    [["p_nimi", "nimi"], ["p_osoite", "osoite"], ["p_tilaaja", "tilaaja"], ["p_yhteys", "yhteyshenkilo"], ["p_projnro", "projektinumero"], ["p_tutkija", "tutkija"], ["p_pvm", "pvm"]].forEach(([id, kk]) => {
+      const i = c.querySelector("#" + id);
+      if (id === "p_tutkija") { if (!project.tutkija && window.AppUsers && AppUsers.getActive()) project.tutkija = AppUsers.getActive(); fillTutkijaSelect(i); }
+      i.value = project[kk] || "";
+      const aseta = (e) => {
+        if (kk === "tutkija" && e.target.value === "__uusi") { uusiTutkija(e.target); return; } project[kk] = e.target.value; projectDirty[kk] = true; if (kk === "nimi") document.getElementById("topTitle").textContent = project.nimi || "Kohteen tiedot"; scheduleAutosave(); };
+      i.oninput = aseta; i.onchange = aseta;
+    });
+    c.querySelector("#p_done").onclick = () => {
+      const puuttuu = [!k.raportti ? "raporttityyppi" : "", !(project.nimi || "").trim() ? "kohteen nimi" : "", !(project.tutkija || "").trim() ? "tutkijan nimi" : ""].filter(Boolean);
+      if (puuttuu.length) { toast("Täytä vielä: " + puuttuu.join(", ")); return; }
+      k.muokkaus = false; autosave(); render(); window.scrollTo(0, 0);
+    };
+    return c;
+  }
+  /* Tutkijan voi lisätä suoraan kohteen tiedoista, jos käyttäjälista on tyhjä tai nimi puuttuu */
+  function lisaaUusiTutkija(sel) {
+    if (sel.querySelector('option[value="__uusi"]')) return;
+    const o = document.createElement("option"); o.value = "__uusi"; o.textContent = "＋ Lisää uusi tutkija…"; sel.appendChild(o);
+  }
+  function uusiTutkija(sel) {
+    if (document.querySelector(".kl-uusi-tutkija")) return;
+    const ov = document.createElement("div");
+    ov.className = "kl-tilakysely kl-uusi-tutkija";
+    ov.innerHTML = '<div class="kl-tilakysely-l"><b>Uusi tutkija</b><label for="klUusiT">Etu- ja sukunimi</label><input type="text" id="klUusiT" autocomplete="name">' +
+      '<div class="footer-row" style="margin-top:12px"><button type="button" class="btn btn-outline" data-p>Peruuta</button><button type="button" class="btn btn-primary" data-o>Lisää</button></div></div>';
+    document.body.appendChild(ov);
+    const inp = ov.querySelector("input"); setTimeout(() => inp.focus(), 50);
+    const peru = () => { ov.remove(); fillTutkijaSelect(sel); sel.value = project.tutkija || ""; };
+    ov.querySelector("[data-p]").onclick = peru;
+    const ok = async () => {
+      const n = inp.value.replace(/\s+/g, " ").trim(); if (!n) { inp.focus(); return; }
+      try { if (window.AppUsers && !AppUsers.names().some((x) => x.toLowerCase() === n.toLowerCase())) await AppUsers.add(n); if (window.AppUsers) AppUsers.setActive(n); } catch (err) { console.warn(err); }
+      project.tutkija = n; projectDirty.tutkija = true; scheduleAutosave();
+      ov.remove(); fillTutkijaSelect(sel); sel.value = n;
+    };
+    ov.querySelector("[data-o]").onclick = ok;
+    inp.onkeydown = (e) => { if (e.key === "Enter") ok(); };
+  }
+  function kohdeTiivis(k) {
+    const pv = project.pvm ? project.pvm.split("-").reverse().map((x) => String(+x)).join(".") : "";
+    const s = el(`<div class="card kohde-summary"><div class="txt"><h2 style="margin:0 0 2px;justify-content:flex-start">Kohde <span class="ok">✓</span></h2>
+      ${k.raportti ? "<div><b>" + esc(T().raporttiNimi(k.raportti)) + "</b></div>" : ""}
+      ${project.osoite ? "<div>" + esc(project.osoite) + "</div>" : ""}${project.tilaaja ? "<div>" + esc(project.tilaaja) + "</div>" : ""}
+      <div>${esc(project.tutkija || "")}${pv ? " · " + esc(pv) : ""}${project.projektinumero ? " · " + esc(project.projektinumero) : ""}</div></div>
+      <button type="button" class="linkbtn">Muokkaa</button></div>`);
+    s.querySelector(".linkbtn").onclick = () => { k.muokkaus = true; scheduleAutosave(); render(); window.scrollTo(0, 0); };
+    return s;
+  }
+  /* Liitteet: tutkimussuunnitelma, pohjakuva ja lähtötiedot */
+  let liitteetAuki = null;
+  function liitteetKortti(muokkaus) {
+    const k = T().d();
+    const chips = [researchPlanBlob ? "📄 Tutkimussuunnitelma ✓" : "📄 Ei tutkimussuunnitelmaa", floorPlanBlob ? "🗺 Pohjakuva ✓" + (k.tilat.length ? " · " + k.tilat.length + " tilaa" : "") : "🗺 Ei pohjakuvaa",
+      k.huomiot.length ? "⚠ " + k.huomiot.length + " huomiota" : ""].filter(Boolean);
+    const open = liitteetAuki === null ? (muokkaus && !(researchPlanBlob && floorPlanBlob)) : liitteetAuki;
+    const dd = el(`<details class="card att"${open ? " open" : ""}><summary><span>Liitteet<span class="att-chips">${chips.map((c) => "<span>" + esc(c) + "</span>").join("")}</span></span></summary><div class="att-body"></div></details>`);
+    dd.querySelector("summary").addEventListener("click", () => setTimeout(() => { liitteetAuki = dd.open; }, 0));
+    const body = dd.querySelector(".att-body");
+    if (k.huomiot.length) body.appendChild(el('<div class="card"><h2>Huomioitavaa kentällä</h2><ul class="kl-huom">' + k.huomiot.map((h) => "<li>" + esc(h.teksti) + "</li>").join("") + "</ul></div>"));
+    if (k.kysyttavaa.length) body.appendChild(el('<div class="card"><h2>Kysyttävää ja katsottavaa</h2><ul class="kl-huom">' + k.kysyttavaa.map((h) => "<li>" + esc(h.teksti) + (h.tunnukset && h.tunnukset.length ? " (" + esc(h.tunnukset.join(", ")) + ")" : "") + "</li>").join("") + "</ul></div>"));
+    if (k.aiemmat.length) body.appendChild(el('<div class="card"><h2>Aiemmat tutkimukset</h2><ul class="kl-huom">' + k.aiemmat.map((a) => "<li><b>" + esc([a.raportti, a.pvm].filter(Boolean).join(" ")) + "</b> " + esc(a.teksti) + "</li>").join("") + "</ul></div>"));
+    body.appendChild(renderResearchPlanCard());
+    if (muokkaus || !floorPlanBlob) body.appendChild(renderFloorPlanCard());
+    else body.appendChild(el('<div class="card"><h2>Pohjakuva (PDF)</h2><div class="hint" style="margin:0">Pohjakuva on alla omassa kortissaan. Vaihto ja poisto: Lisää toimintoja → Pohjakuvan merkinnät.</div></div>'));
+    if ((k.lahtotiedostot || []).length) body.appendChild(el('<div class="card"><h2>Lähtötietojen asiakirjat</h2><ul class="kl-huom">' + k.lahtotiedostot.map((t) => "<li>" + esc(t.nimi) + (t.laji ? " · " + esc(t.laji) : "") + "</li>").join("") + "</ul></div>"));
+    return dd;
+  }
+  function lisaaToimintoja(muokkaus) {
+    const yp = isAdminUser(), k = T().d();
+    const dd = el(`<details class="card more-menu"><summary>Lisää toimintoja</summary><div class="more-body">
+      ${muokkaus ? "" : '<button type="button" class="btn btn-outline btn-block" data-a="pohja">🗺 Pohjakuvan merkinnät</button><button type="button" class="btn btn-outline btn-block" data-a="lampo">🌡 Lämpökuvaus' + (k.lampo.pisteet.length ? " (" + k.lampo.pisteet.length + ")" : "") + "</button>"}
+      ${yp ? '<button type="button" class="btn btn-outline btn-block" data-a="menetelmat">⚙ Muokkaa menetelmiä</button>' : ""}
+      <button type="button" class="btn btn-danger btn-block" data-a="poista" style="margin-top:10px">Poista kohde ja kaikki sen tiedot…</button></div></details>`);
+    dd.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => {
+      const a = b.dataset.a;
+      if (a === "pohja") { view = "pohjaMerk"; render(); }
+      else if (a === "lampo") { view = "lampo"; render(); }
+      else if (a === "menetelmat") { view = "methodsManage"; render(); }
+      else if (a === "poista") poistaKohde();
+    });
+    return dd;
+  }
+  async function poistaKohde() {
+    if (!(await AppUI.confirm({ title: "Poistetaanko kohde pysyvästi?", text: "Kaikki kohteen kirjaukset, kuvat ja muistiinpanot poistetaan tästä laitteesta. Vie raportointipaketti ensin, jos tarvitset aineistoa.", ok: "Jatka poistoa…", cancel: "Säilytä", danger: true }))) return;
+    if (!(await AppUI.confirm({ title: "Viimeinen vahvistus", text: "Poistoa ei voi perua.", ok: "Poista pysyvästi", cancel: "Säilytä", danger: true }))) return;
+    try { await window.SubmissionSync.deleteSubmission(SUBMISSION_ID); } catch (e) { try { await SubmissionSync.poistaKohteenTietokanta(SUBMISSION_ID); await SubmissionSync.forgetLocalDraft(SUBMISSION_ID); } catch (e2) { /* ohita */ } }
+    autosave = async () => {};            // ei tallenneta poistettua kohdetta uudelleen
+    window.location.href = "index.html";
+  }
+
+  /* ---------- Pohjakuva tiloineen ---------- */
+  function sivunNimi(sivu) { const kk = T().d().kerrokset.find((x) => x.sivu === sivu); return kk ? kk.nimi : "Sivu " + sivu; }
+  async function piirraPohja(host, o) {
+    o = o || {};
+    host.innerHTML = '<div class="klp"><canvas></canvas><div class="klp-kerros"></div></div>';
+    const wrap = host.querySelector(".klp"), cv = host.querySelector("canvas");
+    const leveys = o.leveys || Math.max(240, host.clientWidth || 360);
+    let res;
+    try { res = await renderPdfPageAtCssWidth(floorPlanBlob, cv, leveys, o.sivu || 1); } catch (err) { host.innerHTML = '<div class="hint">Pohjakuvaa ei saatu näytettyä.</div>'; return null; }
+    const kerros = host.querySelector(".klp-kerros");
+    kerros.style.width = res.width + "px"; kerros.style.height = res.height + "px";
+    if (o.merkinnat !== false) await overlayPlanMarkup(wrap, res.pageNum);
+    let html = "";
+    const k = T().d();
+    if (o.tilat !== false) k.tilat.filter((t) => (t.sivu || 0) === res.pageNum && t.pos).forEach((t) => {
+      const n = entries.filter((e) => e.values && e.values.__tila === t.id).length;
+      html += '<span class="klp-tila' + (n ? " on" : "") + (k.tilat.length > 30 ? " pieni" : "") + '" style="left:' + (t.pos.x * 100) + "%;top:" + (t.pos.y * 100) + '%">' + esc(t.tunnus || t.nimi) + "</span>";
+    });
+    if (o.pinnit !== false) entries.forEach((e, i) => {
+      if (!e.marker || (e.marker.page || 1) !== res.pageNum) return;
+      html += '<button type="button" class="klp-pin" data-e="' + esc(e.id) + '" style="left:' + (e.marker.x * 100) + "%;top:" + (e.marker.y * 100) + '%">' + (i + 1) + "</button>";
+    });
+    if (o.lisa) html += o.lisa(res.pageNum);
+    kerros.innerHTML = html;
+    wrap.addEventListener("click", (ev) => {
+      const pin = ev.target.closest(".klp-pin");
+      if (pin && o.avaa) { const e = entries.find((x) => x.id === pin.dataset.e); if (e) o.avaa(e); return; }
+      const lk = ev.target.closest("[data-lk]");
+      if (lk && o.lk) { o.lk(lk.dataset.lk); return; }
+      const b = cv.getBoundingClientRect();
+      const x = Math.min(1, Math.max(0, (ev.clientX - b.left) / b.width)), y = Math.min(1, Math.max(0, (ev.clientY - b.top) / b.height));
+      if (o.klik) o.klik({ x, y, sivu: res.pageNum, tila: T().tilaKohdassa(res.pageNum, x, y) });
+    });
+    return res;
+  }
+  let pkSivu = 1;
+  function pohjakuvaKortti() {
+    const k = T().d();
+    const c = el(`<div class="card kl-pk"><h2 style="margin-bottom:6px">Pohjakuva <button type="button" class="btn btn-sm btn-outline" data-iso aria-label="Suurenna pohjakuva">⤢ Suurenna</button></h2><div class="kl-sivut"></div><div class="kl-pk-host"></div>
+      <div class="hint">Napauta tilaa, niin uusi kirjaus tulee siihen kohtaan.</div>
+      <button type="button" class="btn btn-outline btn-block" data-piirra style="margin-top:8px">✏ Piirrä ja merkitse${planMarkup.shapes.length ? " (" + planMarkup.shapes.length + ")" : ""}</button></div>`);
+    const host = c.querySelector(".kl-pk-host");
+    const klik = (p) => uusiKohtaan(p);
+    const avaa = (e) => { editingEntry = e; editingIsNew = false; view = "entryForm"; render(); };
+    const piirra = () => piirraPohja(host, { sivu: pkSivu, klik, avaa }).then((res) => {
+      if (!res) return;
+      const sv = c.querySelector(".kl-sivut");
+      if (res.numPages > 1) {
+        sv.innerHTML = Array.from({ length: res.numPages }, (_, i) => '<button type="button" class="kl-sivu" aria-pressed="' + (i + 1 === res.pageNum) + '" data-s="' + (i + 1) + '">' + esc(sivunNimi(i + 1)) + "</button>").join("");
+        sv.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { pkSivu = +b.dataset.s; piirra(); });
+      }
+    });
+    requestAnimationFrame(piirra);
+    c.querySelector("[data-piirra]").onclick = async () => { floorPlanPreviewPage = pkSivu; await openPlanMarkup(); };
+    c.querySelector("[data-iso]").onclick = () => isoPohja({ sivu: pkSivu, klik, avaa, otsikko: "Napauta kohtaa, johon kirjaus tulee" });
+    void k;
+    return c;
+  }
+  /* Pohjakuva koko näytöllä (suurennettuna, vieritettävä) */
+  function isoPohja(o) {
+    const ov = el(`<div class="kl-iso"><div class="kl-iso-top"><span>${esc(o.otsikko || "Pohjakuva")}</span><button type="button" aria-label="Sulje">✕</button></div><div class="kl-iso-alue"><div class="kl-iso-host"></div></div>
+      <div class="kl-iso-ala"><button type="button" data-z="-1">−</button><span data-zl></span><button type="button" data-z="1">＋</button></div></div>`);
+    document.body.appendChild(ov);
+    let z = 2.2;
+    const sulje = () => ov.remove();
+    ov.querySelector(".kl-iso-top button").onclick = sulje;
+    const host = ov.querySelector(".kl-iso-host");
+    const piirra = () => {
+      ov.querySelector("[data-zl]").textContent = Math.round(z * 100) + " %";
+      piirraPohja(host, Object.assign({}, o, { leveys: Math.round(window.innerWidth * z), klik: (p) => { sulje(); o.klik && o.klik(p); }, avaa: (e) => { sulje(); o.avaa && o.avaa(e); } }));
+    };
+    ov.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => { z = Math.max(1, Math.min(5, z + (+b.dataset.z) * 0.6)); piirra(); });
+    piirra();
+  }
+  function uusiKohtaan(p) {
+    esivalinta = { tilaId: p.tila ? p.tila.id : null, marker: { x: p.x, y: p.y, page: p.sivu } };
+    view = "methodSelect"; render();
+  }
+
+  /* ---------- Tehdyt kirjaukset ---------- */
+  function kirjauksetKortti() {
+    const k = T().d();
+    const c = el(`<div class="card"><h2>Tehdyt kirjaukset <span class="badge">${entries.length}</span></h2></div>`);
+    if (!entries.length && !k.yleiskuvat.length) { c.appendChild(el('<div class="empty">Ei vielä kirjauksia.<br>Aloita alhaalta: ”+ Uusi kirjaus”.</div>')); return c; }
+    entries.forEach((entry, idx) => {
+      const m = T().menetelma(entry.methodId);
+      const tark = T().tarkennus(entry);
+      const card = el(`<div class="entry-card kl-kirjaus"><div class="entry-main tappable" role="button" tabindex="0"><div class="entry-title">${idx + 1}. ${esc(T().otsikko(entry))}</div>${tark ? '<div class="entry-sub">' + esc(tark) + "</div>" : ""}</div>
+        <button type="button" class="entry-more" aria-label="Kirjauksen toiminnot">⋯</button></div>`);
+      const avaa = () => { editingEntry = entry; editingIsNew = false; view = "entryForm"; render(); };
+      card.querySelector(".entry-main").onclick = avaa;
+      card.querySelector(".entry-more").onclick = (e) => {
+        e.stopPropagation();
+        const siirra = (d) => { const from = entries.indexOf(entry), to = from + d; if (to < 0 || to >= entries.length) return; const r = entries.slice(); const [x] = r.splice(from, 1); r.splice(to, 0, x); entries = r; entryOrderDirty = true; scheduleAutosave(); render(); };
+        AppUI.sheet((idx + 1) + ". " + T().otsikko(entry), [
+          { label: "Avaa", icon: "✏", onSelect: avaa },
+          { label: "Lisää kuvia kameralla", icon: "📷", onSelect: () => avaaKamera(entry, false) },
+          { label: "Kopioi kirjaus", icon: "⧉", onSelect: () => duplicateEntry(entry) },
+          { label: "Siirrä ylös", icon: "↑", disabled: idx === 0, onSelect: () => siirra(-1) },
+          { label: "Siirrä alas", icon: "↓", disabled: idx === entries.length - 1, onSelect: () => siirra(1) },
+          { label: "Poista kirjaus…", icon: "🗑", danger: true, onSelect: () => { editingEntry = entry; editingIsNew = false; deleteCurrentEntry(true); } }
+        ]);
+      };
+      void m;
+      c.appendChild(card);
+    });
+    if (k.yleiskuvat.length) {
+      const y = el(`<div class="entry-card kl-kirjaus kl-yk"><div class="entry-main tappable" role="button" tabindex="0"><div class="entry-title">Yleiskuvat</div><div class="entry-sub">${k.yleiskuvat.length} ${k.yleiskuvat.length === 1 ? "kuva" : "kuvaa"}</div></div></div>`);
+      y.querySelector(".entry-main").onclick = () => { view = "yleiskuvat"; render(); };
+      c.appendChild(y);
+    }
+    return c;
+  }
+
+  /* ---------- Valitse menetelmä ---------- */
+  const nrm = (s) => String(s || "").toLowerCase().replace(/[-_/().,]/g, " ").replace(/\s+/g, " ").trim();
+  function haeMenetelma(q) {
+    q = nrm(q);
+    if (!q) return [];
+    const sanat = q.split(" ");
+    return METHODS.map((m) => {
+      const n = nrm(m.name), l = nrm(m.short), sa = T().sanasto(m.id).map(nrm);
+      let p = 0;
+      if (n.startsWith(q) || l.startsWith(q)) p = 100; else if (n.split(" ").concat(l.split(" ")).some((w) => w.startsWith(q))) p = 80; else if (n.includes(q) || l.includes(q)) p = 60;
+      else if (sanat.every((w) => n.includes(w) || l.includes(w) || sa.some((x) => x.startsWith(w) || (w.length > 3 && w.startsWith(x))))) p = 40;
+      else if (sa.some((x) => x.includes(q))) p = 25;
+      return { m, p };
+    }).filter((x) => x.p > 0).sort((a, b) => b.p - a.p).map((x) => x.m);
+  }
+  function valinta(app, footer, title) {
+    title.textContent = "Valitse menetelmä";
+    tausta(() => { view = "project"; render(); }, "Takaisin kohteeseen");
+    const t = esivalinta.tilaId ? T().tila(esivalinta.tilaId) : null;
+    if (t || esivalinta.marker) app.appendChild(el('<div class="kl-esivalinta">📍 ' + esc(t ? T().tilaNimi(t) : "Kohta pohjakuvassa") + "</div>"));
+    const yk = el('<button type="button" class="kl-yk-nappi"><span class="i">📷</span><span><b>Yleiskuva</b><small>Julkisivut ja tilojen yleisnäkymät, ei kirjaukseen</small></span></button>');
+    yk.onclick = () => { kameraKirjaus = { yk: true, sijainti: { tilaId: esivalinta.tilaId || null } }; view = "kamera"; render(); };
+    app.appendChild(yk);
+    const kohdat = studyPlan.items.filter((it) => it.method && !it.skip && METHODS.some((m) => m.id === it.method));
+    if (kohdat.length) {
+      app.appendChild(el('<div class="section-label">Tutkimussuunnitelmasta</div>'));
+      const avoimet = kohdat.filter((it) => studyItemCount(it) < it.target), tehdyt = kohdat.filter((it) => studyItemCount(it) >= it.target);
+      avoimet.concat(tehdyt).forEach((it) => {
+        const b = el(`<button type="button" class="kl-mrivi${studyItemCount(it) >= it.target ? " tehty" : ""}"><span class="kl-mrivi-t"><b>${esc(studyMethodName(it.method))}</b>${it.text && it.text !== studyMethodName(it.method) ? "<small>" + esc(it.text.replace(studyMethodName(it.method) + ", ", "")) + "</small>" : ""}</span><span class="sp-cnt">${studyItemCount(it)}/${it.target}</span></button>`);
+        b.onclick = () => aloita(it.method, it.id);
+        app.appendChild(b);
+      });
+    } else {
+      const viim = []; entries.slice().reverse().forEach((e) => { if (!viim.includes(e.methodId) && viim.length < 4 && METHODS.some((m) => m.id === e.methodId)) viim.push(e.methodId); });
+      if (viim.length) { app.appendChild(el('<div class="section-label">Viimeksi käytetyt</div>')); viim.forEach((id) => app.appendChild(mRivi(T().menetelma(id)))); }
+    }
+    app.appendChild(el('<div class="section-label">Hae menetelmä</div>'));
+    const inp = el('<input type="search" class="kl-haku" placeholder="Kirjoita, esim. RH, näyte, paine" autocomplete="off" enterkeyhint="search" aria-label="Hae menetelmää">');
+    const tulos = el('<div class="kl-tulokset"></div>');
+    app.appendChild(inp); app.appendChild(tulos);
+    const paivita = () => {
+      tulos.innerHTML = "";
+      if (!inp.value.trim()) { const b = el('<button type="button" class="btn btn-ghost btn-block">Näytä kaikki menetelmät (' + METHODS.length + ")</button>"); b.onclick = () => { tulos.innerHTML = ""; METHODS.forEach((m) => tulos.appendChild(mRivi(m))); }; tulos.appendChild(b); return; }
+      const l = haeMenetelma(inp.value);
+      if (!l.length) tulos.appendChild(el('<div class="hint">Ei osumia. Valitse ”Muu menetelmä”, jos menetelmää ei ole listalla.</div>'));
+      (l.length ? l : METHODS.filter((m) => m.id === "muu")).forEach((m) => tulos.appendChild(mRivi(m)));
+    };
+    inp.oninput = paivita;
+    inp.onkeydown = (e) => { if (e.key === "Enter") { const f = tulos.querySelector(".kl-mrivi"); if (f) { e.preventDefault(); f.click(); } } };
+    paivita();
+  }
+  function mRivi(m) { const b = el(`<button type="button" class="kl-mrivi"><span class="kl-mrivi-t"><b>${esc(m.name)}</b></span></button>`); b.onclick = () => aloita(m.id, null); return b; }
+  /* Uusi kirjaus menetelmälle → kamera */
+  async function aloita(methodId, kohtaId) {
+    if (!(await confirmReplacePendingDraft())) return;
+    const values = {};
+    const avoimet = studyOpenFor(methodId);
+    if (kohtaId) values[PLAN_KEY] = kohtaId;
+    else if (avoimet.length === 1) values[PLAN_KEY] = avoimet[0].id;
+    if (esivalinta.tilaId) values.__tila = esivalinta.tilaId;
+    else if (!esivalinta.marker && T().d().viimeisin && T().d().viimeisin.tilaId && T().d().viimeisin.methodId === methodId) { values.__tila = T().d().viimeisin.tilaId; values.__auto = { tila: "edellinen" }; }
+    const e = { id: "e" + Date.now() + Math.random().toString(36).slice(2, 7), methodId, author: currentUserName(), values, photos: [], marker: esivalinta.marker ? Object.assign({ color: MARKER_COLORS[0], label: "" }, esivalinta.marker) : null };
+    // Näytetyyppi suunnitelman kohdasta ("Näyte, VOC-ilmanäyte")
+    const it = values[PLAN_KEY] && studyItemById(values[PLAN_KEY]), m = T().menetelma(methodId);
+    const tyyppi = m && (m.fields || []).find((f) => f.id === "tyyppi" && f.type === "select");
+    if (it && tyyppi) { const n = T().norm(it.text); const o = (tyyppi.options || []).find((x) => n.includes(T().norm(x).split(/[ ,(]/)[0])); if (o) values.tyyppi = o; }
+    esivalinta = {};
+    editingEntry = e; editingIsNew = true;
+    avaaKamera(e, true);
+  }
+  function aloitaKohdasta(it) { esivalinta = {}; aloita(it.method, it.id); }
+  function avaaKamera(entry, uusi) {
+    kameraKirjaus = { entry, uusi: !!uusi, paluu: view === "kamera" ? "project" : view };
+    if (!uusi) { editingEntry = entry; editingIsNew = false; }
+    view = "kamera"; autosave(true); render();
+  }
+  window.KLNakymat = { avaaKamera, piirraPohja, isoPohja, sivunNimi, get kameraKirjaus() { return kameraKirjaus; } };
+
+  /* ---------- Kirjauksen tiedot ---------- */
+  function lomake(app, footer, title) {
+    const m = METHODS.find((x) => x.id === editingEntry.methodId);
+    if (!m) { view = "project"; editingEntry = null; editingIsNew = false; render(); return; }
+    title.textContent = m.name;
+    tausta(async () => { if (await leaveEntryForm()) render(); }, "Takaisin kirjauksiin");
+    app.appendChild(lomakeSisalto(m));
+    const voi = editingIsNew || canEditEntry(editingEntry);
+    footer.innerHTML = '<div class="footer-row">' + (voi ? '<button type="button" class="btn btn-outline kl-cambtn" aria-label="Lisää kuvia kameralla">📷</button>' : "") +
+      '<button class="btn btn-primary" id="btnSaveEntry">' + (editingIsNew ? "Tallenna" : voi ? "Valmis" : "Sulje") + "</button>" +
+      (voi ? '<button class="btn btn-outline" id="klSeuraava">Tallenna + uusi</button>' : "") + "</div>";
+    footer.querySelector("#btnSaveEntry").onclick = () => tallenna(false);
+    const s = footer.querySelector("#klSeuraava"); if (s) s.onclick = () => tallenna(true);
+    const cam = footer.querySelector(".kl-cambtn"); if (cam) cam.onclick = () => avaaKamera(editingEntry, editingIsNew);
+  }
+  function lomakeSisalto(m) {
+    const e = editingEntry, v = e.values = e.values || {};
+    const c = el("<div></div>");
+    const tyhjennaVirhe = (ev) => { const h = ev.target.closest && ev.target.closest(".has-error"); if (h) { h.classList.remove("has-error"); h.querySelectorAll(".field-error-msg").forEach((n) => n.remove()); } };
+    c.addEventListener("input", tyhjennaVirhe); c.addEventListener("change", tyhjennaVirhe);
+    const pb = renderPlanOpenButton(); if (pb) c.appendChild(pb);
+    const pl = renderEntryPlanLink(); if (pl) c.appendChild(pl);
+    c.appendChild(sijaintiKortti(e));
+    // Menetelmän kentät (alkuperäinen kenttien piirto, näyttöehdot ja kenttäohjeet)
+    const spec = el(`<div class="card"><h2>${esc(m.name)}</h2></div>`);
+    const kaarit = {};
+    m.fields.forEach((f) => { const w = renderField(f, v); kaarit[f.id] = w; attachFieldGuide(w, f); spec.appendChild(w); });
+    let hyppy = [];
+    const nakyvyys = () => {
+      if (!editingEntry || !editingEntry.values) return;
+      const info = { jumps: {} }, vis = computeFieldVisibility(m.fields, editingEntry.values, info);
+      m.fields.forEach((f) => { const w = kaarit[f.id]; if (w) w.style.display = vis[f.id] === false ? "none" : ""; });
+      hyppy.forEach((n) => n.remove()); hyppy = [];
+      m.fields.forEach((f, i) => { const j = info.jumps[f.id], w = kaarit[f.id]; if (!j || !w || vis[f.id] === false) return; const n = j.to - i - 1; if (n <= 0) return; const note = el(`<div class="jump-note">↷ Vastauksen perusteella ohitetaan ${n} kenttä${n === 1 ? "" : "ä"}</div>`); w.after(note); hyppy.push(note); });
+    };
+    nakyvyys();
+    spec.addEventListener("input", nakyvyys); spec.addEventListener("change", nakyvyys);
+    // Sanelusta täytetyt korostetaan; tutkijan muutos tekee arvosta hänen omansa
+    const auto = v.__auto || {};
+    Object.keys(auto).filter((x) => x.startsWith("k:") && (auto[x] === "sanelu" || auto[x] === "kuva")).forEach((x) => { const w = kaarit[x.slice(2)]; if (w) w.classList.add("kl-saneltu"); });
+    spec.addEventListener("input", (ev) => { const id = ev.target.id || ""; if (id.startsWith("fld_") && v.__auto) { delete v.__auto["k:" + id.slice(4)]; const w = ev.target.closest(".kl-saneltu"); if (w) w.classList.remove("kl-saneltu"); } });
+    c.appendChild(spec);
+    // Lisähuomiot: kirjoitettu ja saneltu teksti tulkitaan
+    const note = el('<div class="card"><h2>Lisähuomiot</h2></div>');
+    const hw = renderField({ id: "huomiot", label: "Vapaa huomio (valinnainen)", type: "textarea" }, v);
+    note.appendChild(hw);
+    c.appendChild(note);
+    const tulkintaKentat = [T().tekstikentta(m)];
+    tulkintaKentat.forEach((id) => {
+      const i = c.querySelector("#fld_" + CSS.escape(id));
+      if (!i) return;
+      i.addEventListener("change", () => {
+        v[id] = i.value;
+        const l = T().tulkitse(editingEntry, "", false);
+        if (l.length) { toast("Täytettiin: " + l.slice(0, 4).join(", ")); scheduleAutosave(); const y = window.scrollY; render(); window.scrollTo(0, y); }
+      });
+    });
+    // Valokuvat: vain pikkukuvat; napautus suurentaa, piirrä tai poista
+    const rakenna = () => {
+      const pc = el(`<div class="card"><h2>Valokuvat <span class="badge">${e.photos.length}</span></h2></div>`);
+      if (!e.photos.length) pc.appendChild(el('<div class="hint" style="margin:0">Ei kuvia. Lisää kuvia alapalkin kamerasta 📷.</div>'));
+      else {
+        const g = el('<div class="kl-kuvat"></div>');
+        e.photos.forEach((p, i) => {
+          const t = el(`<button type="button" class="kl-kuva thumb" aria-label="Avaa kuva ${i + 1}"></button>`);
+          appendPhotoToThumb(t, p);
+          t.appendChild(el('<span class="kl-kuva-n">' + (i + 1) + "</span>"));
+          t.onclick = () => openPhotoViewer(e, p, afterPhotoChange);
+          g.appendChild(t);
+        });
+        pc.appendChild(g);
+      }
+      return pc;
+    };
+    let pcEl = rakenna();
+    c.appendChild(pcEl);
+    refreshPhotoCard = () => { const n = rakenna(); pcEl.replaceWith(n); pcEl = n; };
+    if (!editingIsNew && !canEditEntry(e)) {
+      const n = el(`<div class="card" role="note" style="background:#fff7e0;border-color:#e5c76b;">Tämän merkinnän on tehnyt <strong>${esc(e.author || "")}</strong>. Vain tekijä voi muokata tai poistaa sen.</div>`);
+      c.insertBefore(n, c.firstChild); c.inert = true; n.inert = false; return c;
+    }
+    if (!editingIsNew) { const del = el('<div class="card"><button type="button" class="btn btn-danger btn-block">Poista kirjaus…</button></div>'); del.querySelector("button").onclick = () => deleteCurrentEntry(false); c.appendChild(del); }
+    return c;
+  }
+  /* Sijainti: Valitse sijainti pohjakuvasta + tilatunnus (ilman pohjakuvaa vain tilatunnus) */
+  function sijaintiKortti(e) {
+    const v = e.values, k = T().d(), t = T().tila(v.__tila);
+    const c = el(`<div class="card kl-sijainti"><h2>Sijainti</h2>
+      ${floorPlanBlob ? '<button type="button" class="kl-tilanappi' + (t || e.marker ? "" : " kl-puuttuu") + '" data-pohja><span class="i">📍</span><span class="grow"><small>Valitse sijainti pohjakuvasta</small>' + esc(e.marker ? (t ? T().tilaNimi(t) + " · " : "") + "kohta merkitty" + (k.kerrokset.length > 1 ? " (" + sivunNimi(e.marker.page || 1) + ")" : "") : t ? T().tilaNimi(t) + " · kohta merkitsemättä" : "Ei valittu") + '</span><span class="kl-nuoli">›</span></button>' : ""}
+      <label for="klTila">Tilatunnus${v.__auto && v.__auto.tila === "sanelu" ? ' <span class="kl-tag">sanelusta</span>' : ""}</label>
+      <input type="text" id="klTila" list="klTilat" autocomplete="off" placeholder="esim. 104 tai 104 Makuuhuone" value="${esc(t ? T().tilaNimi(t) : "")}">
+      <datalist id="klTilat">${k.tilat.slice(0, 500).map((x) => '<option value="' + esc(T().tilaNimi(x)) + '">').join("")}</datalist>
+      <label>Tutkittu rakenne</label><div class="chip-group kl-rak">${T().RAKENNEOSAT.map((r) => '<button type="button" class="chip" data-rak="' + esc(r) + '" aria-checked="' + (r === v.__rakenne) + '">' + esc(r) + "</button>").join("")}</div></div>`);
+    const pohja = c.querySelector("[data-pohja]");
+    if (pohja) pohja.onclick = () => isoPohja({ sivu: (e.marker && e.marker.page) || pkSivu, otsikko: "Napauta kirjauksen kohta", klik: (p) => {
+      e.marker = Object.assign({ color: (e.marker && e.marker.color) || MARKER_COLORS[0], label: (e.marker && e.marker.label) || "" }, { x: p.x, y: p.y, page: p.sivu });
+      if (p.tila) { v.__tila = p.tila.id; if (v.__auto) delete v.__auto.tila; }
+      scheduleAutosave(); render();
+    }, avaa: () => {} });
+    const ti = c.querySelector("#klTila");
+    ti.onchange = () => {
+      const tt = T().tilaTekstista(ti.value, true);
+      v.__tila = tt ? tt.id : ""; if (v.__auto) delete v.__auto.tila;
+      if (tt && tt.kasin && !tt.pos) toast("Uusi tila: " + T().tilaNimi(tt));
+      scheduleAutosave(); render();
+    };
+    c.querySelectorAll("[data-rak]").forEach((b) => b.onclick = () => {
+      const nyt = v.__rakenne === b.dataset.rak ? "" : b.dataset.rak;
+      v.__rakenne = nyt; if (v.__auto) delete v.__auto.rakenne;
+      c.querySelectorAll("[data-rak]").forEach((x) => x.setAttribute("aria-checked", String(x === b && !!nyt)));
+      scheduleAutosave();
+    });
+    return c;
+  }
+  /* Tallennus: puuttuvat pakolliset tiedot eivät estä tallennusta (täydennetään Purussa) */
+  async function tallenna(seuraava) {
+    const e = editingEntry; if (!e) return;
+    if (!editingIsNew && !canEditEntry(e)) { view = "project"; editingEntry = null; render(); return; }
+    const m = METHODS.find((x) => x.id === e.methodId);
+    if (studyPlanLinkMissing()) { toast("Valitse, mihin suunnitelman kohtaan kirjaus kuuluu, tai ”Ei suunnitelmassa”"); const lc = document.getElementById("spLinkCard"); if (lc) { lc.classList.add("has-error"); lc.scrollIntoView({ behavior: "smooth", block: "center" }); } return; }
+    if (window.LukulaiteOcr) {
+      const oc = LukulaiteOcr.checkBeforeSave(m.fields, e.values || {});
+      if (oc.pending) { toast("Odota hetki – " + oc.pending + (oc.pending === 1 ? " kuva" : " kuvaa") + " vielä luettavana"); return; }
+    }
+    const puuttuu = findMissingRequired(e, m);
+    if (puuttuu.length) {
+      showFieldErrors(puuttuu.map((f) => [f, "Pakollinen tieto puuttuu"]));
+      const ok = await AppUI.confirm({ title: "Puuttuu: " + puuttuu.map((f) => f.label).slice(0, 4).join(", "), text: "Voit täydentää puuttuvat tiedot myöhemmin Purku ja raportti -kohdassa.", ok: "Tallenna silti", cancel: "Täydennä nyt" });
+      if (!ok) return;
+    }
+    clearFieldErrors();
+    if (editingIsNew && !entries.includes(e)) entries.push(e);
+    T().d().viimeisin = { tilaId: e.values.__tila || null, methodId: e.methodId };
+    const nro = entries.indexOf(e) + 1;
+    autosave();
+    view = "project"; editingEntry = null; editingIsNew = false;
+    if (seuraava) { esivalinta = { tilaId: e.values.__tila || null }; toast(nro + ". kirjaus tallennettu"); view = "methodSelect"; }
+    else window.__klJalkiToast = nro + ". kirjaus tallennettu";
+    render();
+  }
+
+  /* ---------- Muistiinpanot ---------- */
+  function muistio(app, footer, title) {
+    const k = T().d();
+    title.textContent = "Muistiinpanot";
+    tausta(() => { view = "project"; render(); }, "Takaisin kohteeseen");
+    const c = el(`<div class="card"><h2>Uusi muistiinpano</h2><div class="kl-sanelukentta"><textarea id="klMuistioTxt" rows="4" placeholder="Kirjoita tai sanele muistiinpano"></textarea></div>
+      <label class="setting-row"><input type="checkbox" id="klKuultu"> Tilaaja tai käyttäjä kertoi</label>
+      <label for="klMuistioTila">Tila (valinnainen)</label><input type="text" id="klMuistioTila" list="klTilat2" autocomplete="off" placeholder="esim. 104">
+      <datalist id="klTilat2">${k.tilat.slice(0, 500).map((x) => '<option value="' + esc(T().tilaNimi(x)) + '">').join("")}</datalist>
+      <button type="button" class="btn btn-primary btn-block" style="margin-top:12px" id="klMuistioTallenna">Tallenna muistiinpano</button>
+      <div class="hint">Ei henkilöiden nimiä eikä yksilöityjä terveystietoja.</div></div>`);
+    app.appendChild(c);
+    const ta = c.querySelector("#klMuistioTxt");
+    attachDictation(ta.parentElement, ta);
+    c.querySelector("#klMuistioTallenna").onclick = () => {
+      const teksti = ta.value.trim();
+      if (!teksti) { toast("Kirjoita ensin muistiinpano"); return; }
+      const tt = T().tilaTekstista(c.querySelector("#klMuistioTila").value, true);
+      k.muistio.unshift({ id: T().uid("n"), teksti, kuultu: c.querySelector("#klKuultu").checked, tilaId: tt ? tt.id : null, aika: new Date().toISOString(), tekija: currentUserName() });
+      autosave(); toast("Muistiinpano tallennettu"); render();
+    };
+    if (k.muistio.length) {
+      const l = el(`<div class="card"><h2>Muistiinpanot <span class="badge">${k.muistio.length}</span></h2></div>`);
+      k.muistio.forEach((n) => {
+        const t = T().tila(n.tilaId), d = new Date(n.aika);
+        const r = el(`<div class="kl-muistio"><div class="hint" style="margin:0">${esc(d.toLocaleDateString("fi-FI") + " " + d.getHours() + "." + String(d.getMinutes()).padStart(2, "0") + (t ? " · " + T().tilaNimi(t) : ""))}${n.kuultu ? ' · <span class="kl-kuultu">Tilaaja kertoi</span>' : ""}</div><div>${esc(n.teksti)}</div></div>`);
+        r.onclick = () => AppUI.sheet("Muistiinpano", [{ label: "Poista muistiinpano", icon: "🗑", danger: true, onSelect: async () => { if (await AppUI.confirm({ title: "Poistetaanko muistiinpano?", text: n.teksti.slice(0, 120), ok: "Poista", cancel: "Peruuta", danger: true })) { k.muistio = k.muistio.filter((x) => x !== n); autosave(); render(); } } }]);
+        l.appendChild(r);
+      });
+      app.appendChild(l);
+    }
+  }
+
+  /* ---------- Yleiskuvat ---------- */
+  const ykUrl = new Map();
+  function urlYk(y) { if (!ykUrl.has(y.id) && y.blob instanceof Blob) ykUrl.set(y.id, URL.createObjectURL(y.blob)); return ykUrl.get(y.id) || ""; }
+  function yleiskuvat(app, footer, title) {
+    const k = T().d();
+    title.textContent = "Yleiskuvat";
+    tausta(() => { view = "project"; render(); }, "Takaisin kohteeseen");
+    const c = el(`<div class="card"><h2>Yleiskuvat <span class="badge">${k.yleiskuvat.length}</span></h2><div class="kl-kuvat"></div></div>`);
+    const g = c.querySelector(".kl-kuvat");
+    k.yleiskuvat.forEach((y, i) => {
+      const t = T().tila(y.tilaId);
+      const b = el(`<button type="button" class="kl-kuva"><img src="${urlYk(y)}" alt="Yleiskuva ${i + 1}"><span class="kl-kuva-n">${esc(t ? t.tunnus || t.nimi : String(i + 1))}</span></button>`);
+      b.onclick = () => AppUI.sheet("Yleiskuva " + (i + 1) + (t ? " · " + T().tilaNimi(t) : ""), [
+        { label: "Avaa suurena", icon: "🔍", onSelect: () => window.open(urlYk(y), "_blank") },
+        { label: "Poista yleiskuva", icon: "🗑", danger: true, onSelect: async () => { if (await AppUI.confirm({ title: "Poistetaanko yleiskuva?", text: "Kuvaa ei voi palauttaa.", ok: "Poista", cancel: "Peruuta", danger: true })) { k.yleiskuvat.splice(i, 1); autosave(); render(); } } }
+      ]);
+      g.appendChild(b);
+    });
+    app.appendChild(c);
+    footer.innerHTML = '<button type="button" class="btn btn-primary btn-block">📷 Ota yleiskuvia</button>';
+    footer.querySelector("button").onclick = () => { kameraKirjaus = { yk: true, sijainti: {}, paluu: "yleiskuvat" }; view = "kamera"; render(); };
+  }
+
+  /* ---------- Pohjakuvan merkinnät ---------- */
+  function pohjaMerkinnat(app, footer, title) {
+    const k = T().d();
+    title.textContent = "Pohjakuvan merkinnät";
+    tausta(() => { view = "project"; render(); }, "Takaisin kohteeseen");
+    app.appendChild(renderFloorPlanCard());
+    if (floorPlanBlob && typeof exportFloorPlanPdf === "function") {
+      const b = el('<button type="button" class="btn btn-outline btn-block" style="margin-bottom:12px">⬇ Pohjakuva merkintöineen (PDF)</button>');
+      b.onclick = () => exportFloorPlanPdf(); app.appendChild(b);
+    }
+    if (k.tilat.length) {
+      const c = el(`<div class="card"><h2>Tilat <span class="badge">${k.tilat.length}</span></h2></div>`);
+      k.tilat.forEach((t) => {
+        const n = entries.filter((e) => e.values && e.values.__tila === t.id).length;
+        c.appendChild(el(`<div class="kl-tilarivi"><span class="grow">${esc(T().tilaNimi(t))}${t.sivu && k.kerrokset.length > 1 ? ' <span class="hint">· ' + esc(sivunNimi(t.sivu)) + "</span>" : ""}</span><span class="sp-cnt">${n ? n + " kirjausta" : "–"}</span></div>`));
+      });
+      app.appendChild(c);
+    }
+  }
+
+  /* ---------- Purku ja raportti ---------- */
+  function purku(app, footer, title) {
+    const k = T().d();
+    title.textContent = "Purku ja raportti";
+    tausta(() => { view = "project"; render(); }, "Takaisin kohteeseen");
+    const puut = entries.map((e, i) => { const m = T().menetelma(e.methodId); return { e, i, m, p: m ? findMissingRequired(e, m) : [] }; });
+    const kesken = puut.filter((x) => x.p.length || !x.e.values.__tila && !x.e.marker);
+    const perus = [!k.raportti ? "raporttityyppi" : "", !project.projektinumero ? "projektinumero" : "", !project.tutkija ? "tutkija" : ""].filter(Boolean);
+    const avoimet = studyPlan.items.filter((it) => { const s = studyItemState(it); return s === "open" || s === "part"; });
+    app.appendChild(el(`<div class="card"><div class="sp-head"><h2 style="margin:0">Valmiina</h2><span class="sp-big">${entries.length - kesken.length}/${entries.length}</span></div>
+      <div class="sp-progress"><span style="width:${entries.length ? Math.round(100 * (entries.length - kesken.length) / entries.length) : 0}%"></span></div>
+      <div class="hint">Täydennä kesken jääneet kirjaukset ja vie aineisto raportointipakettina. Paketista tehdään raporttiluonnos.</div></div>`));
+    if (perus.length) { const c = el(`<div class="card"><h2>Kohteen tiedot</h2><div>Puuttuu: ${esc(perus.join(", "))}</div><button type="button" class="btn btn-outline btn-sm" style="margin-top:8px">Täydennä</button></div>`); c.querySelector("button").onclick = () => { k.muokkaus = true; view = "project"; render(); }; app.appendChild(c); }
+    if (kesken.length) {
+      const c = el(`<div class="card"><h2>Täydennettävät kirjaukset <span class="badge">${kesken.length}</span></h2></div>`);
+      kesken.forEach((x) => {
+        const r = el(`<button type="button" class="kl-mrivi"><span class="kl-mrivi-t"><b>${x.i + 1}. ${esc(T().otsikko(x.e))}</b><small>Puuttuu: ${esc(x.p.map((f) => f.label).concat(!x.e.values.__tila && !x.e.marker ? ["tila"] : []).join(", "))}</small></span><span class="kl-nuoli">›</span></button>`);
+        r.onclick = () => { editingEntry = x.e; editingIsNew = false; view = "entryForm"; render(); };
+        c.appendChild(r);
+      });
+      app.appendChild(c);
+    }
+    if (avoimet.length) app.appendChild(el(`<div class="card"><h2>Tarkistuslistan avoimet kohdat <span class="badge">${avoimet.length}</span></h2><ul class="kl-huom">${avoimet.map((it) => "<li>" + esc(it.text) + (it.method ? " · " + studyItemCount(it) + "/" + it.target : "") + "</li>").join("")}</ul><div class="hint">Avoimet kohdat listataan pakettiin raportoinnissa täydennettäviksi tai rajauksiksi.</div></div>`));
+    if (!kesken.length && !perus.length && entries.length) app.appendChild(el('<div class="card" style="background:#eef6ee;border-color:#cfe3cf">✓ Ei puutteita. Aineisto on valmis vietäväksi.</div>'));
+    footer.innerHTML = '<button type="button" class="btn btn-primary btn-block" id="klVie">⬇ Vie raportointipaketti (ZIP)</button>';
+    footer.querySelector("#klVie").onclick = async () => {
+      if (!entries.length && !k.yleiskuvat.length && !k.muistio.length) { toast("Kohteessa ei ole vielä kirjauksia"); return; }
+      if (window.KLVienti) await KLVienti.vie();
+    };
+  }
+})();
