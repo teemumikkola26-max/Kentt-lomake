@@ -1,0 +1,8 @@
+Kirjurin moduulit Kenttälomakkeessa (K6). Kopioitu Kirjurista sellaisenaan.
+Kenttälomakkeen tiedot välitetään niille tiedostossa kl-silta.js.
+  camera.js     kamera, zoom, valo, kuvan otto
+  dictation.js  sanelu (Web Speech API) ja pidä pohjassa -painike
+  vocab.js      sanalistat
+  fieldfill.js  kenttien täyttö sanelusta tai kirjoitetusta tekstistä
+  meter.js      mittarin näytön luku kuvasta (naytonArvot)
+Päivitä nämä Kirjurista, kun tunnistusta parannetaan.
