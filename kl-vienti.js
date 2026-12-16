@@ -111,7 +111,7 @@
   }
   const LUE_MINUT =
     "KENTTÄHAVAINNOT – OHJE AINEISTON KÄYTTÖÖN\n==========================================\n\n" +
-    "Aineisto on koottu kentällä PBM Kenttälomakkeella (versio 2.3, Kirjurin pakettimuoto). Tiedostot:\n" +
+    "Aineisto on koottu kentällä PBM Kenttälomakkeella (versio 2.4, Kirjurin pakettimuoto). Tiedostot:\n" +
     "  havainnot.md     havainnot luettavassa muodossa\n" +
     "  havainnot.json   samat tiedot jäsenneltynä\n" +
     "  kuvat/           kirjausten kuvat, nimetty kirjauksen tunnuksella (H01_1.jpg)\n" +
@@ -202,7 +202,7 @@
       try { pohjat = await pohjapiirrokset(zip); } catch (err) { console.warn("Pohjapiirrokset", err); }
       const lp = k.lampo;
       const j = {
-        muoto: FORMAT, viety: new Date().toISOString(), sovellus: "PBM Kenttälomake 2.3",
+        muoto: FORMAT, viety: new Date().toISOString(), sovellus: "PBM Kenttälomake 2.4",
         kohde: { nimi: project.nimi || "", osoite: project.osoite || "", tilaaja: project.tilaaja || null, projektinumero: project.projektinumero || "", tutkija: project.tutkija || "", tutkimuspaiva: project.pvm || "",
           kirjaajat: Array.from(new Set(entries.map((e) => e.author).filter(Boolean))) },
         raportti: T().raporttiNimi(k.raportti) || null,

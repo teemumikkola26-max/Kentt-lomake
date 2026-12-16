@@ -1,4 +1,9 @@
-# PBM Kenttälomake 2.3 (16.12.2026)
+# PBM Kenttälomake 2.4 (16.12.2026)
+
+## Muutokset versioon 2.3
+
+- **Pohjakuvan merkintöjä ei voi siirtää vahingossa** (kuten Kirjurissa). Napautus vain valitsee merkinnän. Siirto ja muodon muuttaminen kahvoista onnistuvat vasta, kun valitun merkinnän alta painetaan ✥ Siirrä. Ennen tätä avausta tehdyt merkinnät ovat lukittuina (🔒) eivätkä edes valikoidu; yläpalkin 🔒-painike avaa lukon (🔓). Uudet, samalla kerralla tehdyt merkinnät ovat valittavissa heti.
+- **Pohjakuva merkintöineen PDF:nä kohdesivulta:** pohjakuvan alla painike ⬇ Pohjakuva merkintöineen (PDF) tallentaa laitteelle PDF:n, jossa ovat kirjausten numerot, piirretyt merkinnät ja lämpökuvien LK-merkit suuntineen muokattavina PDF-merkintöinä. Käännetty pohjakuva tallentuu oikein päin, ja merkintöjen tekstit ovat pystyssä.
 
 ## Muutokset versioon 2.2
 
@@ -60,7 +65,7 @@ Kenttälomakkeen omat menetelmät ja niiden lisäksi Kirjurin menetelmät, joita
 - `kirjuri/`: Kirjurin kamera, sanelu, kenttätäyttö ja mittarin luku muuttamattomina
 - `lib/`: kirjastot (ei CDN-latauksia)
 - `lomakepohjat-oletus.js`: kuntoarvion ja kuntotarkastuksen pohjat, jotka tuodaan laitteelle automaattisesti
-- `testit/`: Playwright-testit (`savu2.py`, `savu3.py`, `savu4.py`, `paivitys.py`, `nipistys.py`, `kaanto.py`, `k63.py`)
+- `testit/`: Playwright-testit (`savu2.py`, `savu3.py`, `savu4.py`, `paivitys.py`, `nipistys.py`, `kaanto.py`, `k63.py`, `merkinnat.py`, `pohjapdf.py`)
 
 ## Poistettu
 

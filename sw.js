@@ -3,7 +3,7 @@
    - Kirjastot (lib/: jszip, pdf.js, pdf-lib, tekstintunnistus): välimuisti ensin.
      Ne ovat sovelluksen mukana, joten CDN:ää ei tarvita (versio 2.0).
    - Tekstintunnistuksen kielidata (lib/tessdata, n. 25 Mt) haetaan ensimmäisellä käyttökerralla. */
-const CACHE = "kenttalomake-v2-3-0";
+const CACHE = "kenttalomake-v2-4-0";
 const SHELL = [
   "./", "index.html", "kenttalomake.html", "form.html", "editor.html",
   "style-editor.html", "styles.css", "auth-gate.js", "submission-sync.js", "users.js",

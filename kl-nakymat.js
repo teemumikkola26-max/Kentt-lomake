@@ -50,6 +50,8 @@
     exportWord = function () { view = "purku"; render(); };
     renderEntriesCard = kirjauksetKortti;
     renderAttachmentsCard = liitteetKortti;
+    ALK.exportFloorPlanPdf = exportFloorPlanPdf;
+    exportFloorPlanPdf = pohjaPdf;
     ALK.renderFloorPlanCard = renderFloorPlanCard;
     renderFloorPlanCard = function () {
       const c = ALK.renderFloorPlanCard.apply(this, arguments);
@@ -342,7 +344,8 @@
     const k = T().d();
     const c = el(`<div class="card kl-pk"><h2 style="margin-bottom:6px">Pohjakuva <span class="kl-pk-napit"><button type="button" class="btn btn-sm btn-outline" data-kaanna aria-label="Käännä pohjakuvaa">↻ Käännä</button><button type="button" class="btn btn-sm btn-outline" data-iso aria-label="Suurenna pohjakuva">⤢ Suurenna</button></span></h2><div class="kl-sivut"></div><div class="kl-pk-host"></div>
       <div class="hint">Napauta tilaa, niin uusi kirjaus tulee siihen kohtaan.</div>
-      <button type="button" class="btn btn-outline btn-block" data-piirra style="margin-top:8px">✏ Piirrä ja merkitse${planMarkup.shapes.length ? " (" + planMarkup.shapes.length + ")" : ""}</button></div>`);
+      <button type="button" class="btn btn-outline btn-block" data-piirra style="margin-top:8px">✏ Piirrä ja merkitse${planMarkup.shapes.length ? " (" + planMarkup.shapes.length + ")" : ""}</button>
+      <button type="button" class="btn btn-outline btn-block" data-pdf style="margin-top:8px">⬇ Pohjakuva merkintöineen (PDF)</button></div>`);
     const host = c.querySelector(".kl-pk-host");
     const klik = (p) => uusiKohtaan(p);
     const avaa = (e) => { editingEntry = e; editingIsNew = false; view = "entryForm"; render(); };
@@ -358,6 +361,7 @@
     c.querySelector("[data-piirra]").onclick = async () => { floorPlanPreviewPage = pkSivu; await openPlanMarkup(); };
     c.querySelector("[data-iso]").onclick = () => isoPohja({ sivu: pkSivu, klik, avaa, otsikko: "Napauta kohtaa, johon kirjaus tulee" });
     c.querySelector("[data-kaanna]").onclick = () => kaantoValikko(pkSivu);
+    c.querySelector("[data-pdf]").onclick = async (ev) => { const b = ev.currentTarget; b.disabled = true; try { await exportFloorPlanPdf(); } finally { b.disabled = false; } };
     void k;
     return c;
   }
@@ -405,6 +409,52 @@
       return true;
     } catch (err) {
       console.error(err); toast("Kääntö ei onnistunut: " + (err.message || err)); return false;
+    }
+  }
+  /* ---------- Pohjakuva merkintöineen PDF:nä ----------
+     Kenttälomakkeen oma vienti (kirjausten numerot muokattavina huomautuksina ja piirretyt
+     merkinnät). Käännetyt sivut suoristetaan ensin näkyvään asentoon, jotta merkinnät ja
+     tekstit ovat oikein päin kaikissa PDF-ohjelmissa. Lämpökuvien LK-merkit ja suunnat
+     lisätään merkintöinä. */
+  async function suorista(blob) {
+    const src = await PDFLib.PDFDocument.load(await blob.arrayBuffer(), { ignoreEncryption: true });
+    const kierto = src.getPages().map((p) => (((p.getRotation().angle || 0) % 360) + 360) % 360);
+    if (!kierto.some((r) => r)) return blob;
+    const uusi = await PDFLib.PDFDocument.create();
+    const upotetut = await uusi.embedPages(src.getPages());
+    upotetut.forEach((emb, i) => {
+      const r = kierto[i], w = emb.width, h = emb.height;
+      const sivu = uusi.addPage(r === 90 || r === 270 ? [h, w] : [w, h]);
+      const asento = r === 90 ? { x: 0, y: w, rotate: PDFLib.degrees(-90) } : r === 180 ? { x: w, y: h, rotate: PDFLib.degrees(-180) } : r === 270 ? { x: h, y: 0, rotate: PDFLib.degrees(90) } : { x: 0, y: 0 };
+      sivu.drawPage(emb, Object.assign({ width: w, height: h }, asento));
+    });
+    return new Blob([await uusi.save()], { type: "application/pdf" });
+  }
+  async function pohjaPdf() {
+    if (!floorPlanBlob || !window.PDFLib) { toast("Pohjakuvaa ei ole"); return; }
+    const alkup = floorPlanBlob, alkupMuodot = planMarkup.shapes;
+    try {
+      const suora = await suorista(alkup);
+      // LK-merkit väliaikaisina merkintöinä (sivun pistekoordinaateissa)
+      const lisat = [];
+      const k = T().d();
+      if ((k.lampo.pisteet || []).length) {
+        const doc = await getPdfDocument(alkup);
+        for (const p of k.lampo.pisteet) {
+          if (!p.sivu || p.x == null || p.sivu > doc.numPages) continue;
+          const vp = (await doc.getPage(p.sivu)).getViewport({ scale: 1 });
+          const x = p.x * vp.width, y = p.y * vp.height, R = Math.max(vp.width, vp.height) / 90;
+          if (p.suunta != null) { const a = (p.suunta - 90) * Math.PI / 180; lisat.push({ id: "lk-n-" + p.id, page: p.sivu, type: "arrow", pts: [[x, y], [x + Math.cos(a) * R * 4, y + Math.sin(a) * R * 4]], stroke: "#B5179E", width: 2, dash: "solid", arrowEnd: true }); }
+          lisat.push({ id: "lk-" + p.id, page: p.sivu, type: "stamp", kind: "LK", num: p.nro, pts: [[x, y]], size: R, author: "Kenttälomake" });
+        }
+      }
+      floorPlanBlob = suora; _pdfDocCache = null; _pdfDocCacheBlob = null;
+      if (lisat.length) planMarkup.shapes = alkupMuodot.concat(lisat);
+      await ALK.exportFloorPlanPdf();
+    } catch (err) {
+      console.error(err); toast("Pohjakuvan vienti epäonnistui: " + (err.message || err));
+    } finally {
+      floorPlanBlob = alkup; planMarkup.shapes = alkupMuodot; _pdfDocCache = null; _pdfDocCacheBlob = null;
     }
   }
   function kaantoValikko(sivu) {

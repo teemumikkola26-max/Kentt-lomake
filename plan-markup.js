@@ -19,6 +19,10 @@
      { id, page, type, pts:[[x,y],...], stroke, width, dash:"solid"|"dash"|"dot",
        fill:null|"#hex", fillOpacity, opacity, text, fontSize, textColor,
        arrowStart, arrowEnd, kind, num, size, preset, author, updatedAt }
+   K6.4 (Kirjurin K2 mukaan): napautus vain valitsee. Siirto ja muodon muokkaus
+   kahvoista vasta Siirrä-painikkeesta. "Vanhat merkinnät lukittu" (oletus päällä):
+   ennen tätä avausta tehdyt merkinnät eivät valikoidu, joten niitä ei voi
+   liikuttaa vahingossa. Lukon saa auki yläpalkin 🔒-painikkeesta.
    ========================================================================= */
 (typeof window !== "undefined" ? window : globalThis).PlanMarkup = (function(){
 
@@ -351,6 +355,9 @@
 .pm-b:disabled{opacity:.35}
 .pm-b.pm-primary{background:#C8102E;border-color:#C8102E;color:#fff;font-weight:700}
 .pm-b[aria-pressed=true]{background:#262626;border-color:#262626;color:#fff}
+.pm-top .pm-lukko{font-size:18px}
+.pm-top .pm-lukko[aria-pressed=true]{background:#fff;border-color:#dcd7cb;color:#1c2430}
+.pm-ctx .pm-siirra[aria-pressed=true],.pm-b.pm-siirra[aria-pressed=true]{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
 .pm-pagebar{display:flex;align-items:center;justify-content:center;gap:12px;background:#1f1f1c;color:#fff;padding:4px;font-size:13px}
 .pm-pagebar .pm-b{background:#333;color:#fff;border-color:#555;min-height:36px}
 .pm-stage{flex:1;min-height:0;overflow:hidden;position:relative;touch-action:none;background:#3a3a36}
@@ -408,6 +415,10 @@
     let page = Math.max(1, Math.min(o.pageCount || 1, o.startPage || 1));
     let tool = "select";
     let selId = null;
+    let siirto = false;                                  // Siirrä-tila valitulle muodolle
+    const vanhat = new Set((o.shapes || []).map(x => x.id));
+    let lukittu = o.lukitse !== false && vanhat.size > 0;
+    const onLukittu = id => lukittu && vanhat.has(id);
     let dirty = false;
     const undo = [], redo = [];
     const props = { stroke:"#ED1C24", width:1.5, dash:"solid", fill:null, fillOpacity:0.25, opacity:1, fontSize:9, textColor:"#111111" };
@@ -418,7 +429,8 @@
     ov.innerHTML = `
       <div class="pm-top">
         <button type="button" class="pm-b" data-a="close" aria-label="Sulje">✕</button>
-        <div class="pm-title">Pohjakuvan merkinnät</div>
+        <div class="pm-title">${esc(o.title || "Pohjakuvan merkinnät")}</div>
+        <button type="button" class="pm-b pm-lukko" data-a="lukko" aria-pressed="true" title="Vanhat merkinnät lukittu">🔒</button>
         <button type="button" class="pm-b" data-a="undo" aria-label="Kumoa">↶</button>
         <button type="button" class="pm-b" data-a="redo" aria-label="Tee uudelleen">↷</button>
         <button type="button" class="pm-b pm-primary" data-a="save">Valmis</button>
@@ -530,7 +542,7 @@
         const b = shapeBBox(s, shapes), m = 4 / (fit * zoom);
         out += `<rect x="${b[0] - m}" y="${b[1] - m}" width="${b[2] - b[0] + 2 * m}" height="${b[3] - b[1] + 2 * m}" fill="none" stroke="#1d4ed8" stroke-width="${1.5 / (fit * zoom)}" stroke-dasharray="${4 / (fit * zoom)} ${3 / (fit * zoom)}" pointer-events="none"/>`;
         const hr = 9 / (fit * zoom);
-        handlesFor(s).forEach((h, k) => {
+        if (siirto) handlesFor(s).forEach((h, k) => {
           out += `<circle data-h="${k}" cx="${h.p[0]}" cy="${h.p[1]}" r="${hr}" fill="#fff" stroke="#1d4ed8" stroke-width="${2 / (fit * zoom)}"/>`;
         });
       }
@@ -592,7 +604,7 @@
     function hintText(){
       const s = sel();
       switch (tool){
-        case "select": return s ? "Vedä siirtääksesi, kahvoista muotoile." : "Napauta merkintää valitaksesi. Vedä tyhjästä siirtääksesi näkymää.";
+        case "select": return s ? (siirto ? "Vedä siirtääksesi, kahvoista muotoile." : "Valittu. Siirrä-painike sallii siirron.") : "Napauta merkintää valitaksesi." + (lukittu ? " Vanhat merkinnät lukittu (🔒)." : "");
         case "hand": return "Vedä siirtääksesi näkymää, nipistä zoomataksesi.";
         case "pen": case "highlight": return "Piirrä sormella tai kynällä.";
         case "line": case "arrow": case "rect": case "ellipse": case "cloud": return "Vedä alkupisteestä loppupisteeseen.";
@@ -613,6 +625,7 @@
         if (s.type === "text" || s.type === "callout") h += `<button type="button" class="pm-b" data-c="edit">✏ Teksti</button>`;
         if (s.type === "stamp") h += `<button type="button" class="pm-b" data-c="num">№ Numero</button>`;
         if (s.type === "line" || s.type === "arrow" || s.type === "polyline") h += `<button type="button" class="pm-b" data-c="aend" aria-pressed="${!!(s.arrowEnd || s.type === "arrow")}">→ Nuoli</button><button type="button" class="pm-b" data-c="astart" aria-pressed="${!!s.arrowStart}">← Nuoli</button>`;
+        h += `<button type="button" class="pm-b pm-siirra" data-c="siirra" aria-pressed="${siirto}">✥ ${siirto ? "Siirto päällä" : "Siirrä"}</button>`;
         h += `<button type="button" class="pm-b" data-c="dup">⧉ Monista</button><button type="button" class="pm-b" data-c="front">⇡ Päälle</button><button type="button" class="pm-b" data-c="del" style="color:#C8102E">🗑 Poista</button>`;
       } else {
         h = `<span class="pm-hint">${esc(hintText())}</span>`;
@@ -623,6 +636,7 @@
     }
     async function ctxAction(c){
       const s = sel(); if (!s) return;
+      if (c === "siirra"){ siirto = !siirto; draw(); renderCtx(); return; }
       if (c === "del"){ snapshot(); shapes = shapes.filter(x => x !== s); deleted.push(s.id); selId = null; }
       else if (c === "dup"){ snapshot(); const d = clone(s); d.id = uid(); d.pts = d.pts.map(p => [p[0] + 12, p[1] + 12]); if (d.type === "stamp") d.num = nextNum(d.kind); touch(d); shapes.push(d); selId = d.id; }
       else if (c === "front"){ snapshot(); shapes = shapes.filter(x => x !== s).concat([s]); touch(s); }
@@ -726,16 +740,17 @@
       if (tool === "select"){
         const hEl = ev.target.closest("[data-h]");
         const s = sel();
-        if (hEl && s){ snapshot(); gesture = { type:"handle", k:+hEl.dataset.h, s, start:p, orig:clone(s.pts) }; return; }
+        if (hEl && s && siirto){ snapshot(); gesture = { type:"handle", k:+hEl.dataset.h, s, start:p, orig:clone(s.pts) }; return; }
         const g = ev.target.closest("[data-id]");
-        if (g){
-          const id = g.getAttribute("data-id");
-          if (id !== selId){ selId = id; renderCtx(); draw(); }
-          const s2 = sel(); snapshot();
-          gesture = { type:"move", s:s2, start:p, orig:clone(s2.pts), moved:false };
+        const gid = g && g.getAttribute("data-id");
+        if (g && !onLukittu(gid)){
+          // Siirrä-tilassa valittua muotoa voi vetää; muuten napautus vain valitsee
+          if (siirto && gid === selId){ snapshot(); gesture = { type:"move", s, start:p, orig:clone(s.pts), moved:false }; return; }
+          if (gid !== selId){ selId = gid; siirto = false; renderCtx(); draw(); }
+          gesture = { type:"pan", sx:ev.clientX, sy:ev.clientY, ox:offX, oy:offY };
           return;
         }
-        if (selId){ selId = null; renderCtx(); draw(); }
+        if (selId && !siirto){ selId = null; renderCtx(); draw(); }
         gesture = { type:"pan", sx:ev.clientX, sy:ev.clientY, ox:offX, oy:offY };
         return;
       }
@@ -942,6 +957,10 @@
     ov.querySelector('[data-a="close"]').onclick = () => close(false);
     ov.querySelector('[data-a="save"]').onclick = () => close(true);
     ov.querySelector('[data-a="undo"]').onclick = doUndo;
+    const lukkoB = ov.querySelector('[data-a="lukko"]');
+    function paintLukko(){ lukkoB.setAttribute("aria-pressed", String(lukittu)); lukkoB.textContent = lukittu ? "🔒" : "🔓"; lukkoB.title = lukittu ? "Vanhat merkinnät lukittu" : "Vanhat merkinnät muokattavissa"; lukkoB.style.display = vanhat.size ? "" : "none"; }
+    lukkoB.onclick = () => { lukittu = !lukittu; if (lukittu && selId && vanhat.has(selId)){ selId = null; siirto = false; } paintLukko(); draw(); renderCtx(); typeof toast === "function" && toast(lukittu ? "Vanhat merkinnät lukittu" : "Vanhat merkinnät muokattavissa"); };
+    paintLukko();
     ov.querySelector('[data-a="redo"]').onclick = doRedo;
     ov.querySelector('[data-a="zin"]').onclick = () => setZoom(zoom * 1.5);
     ov.querySelector('[data-a="zout"]').onclick = () => setZoom(zoom / 1.5);
