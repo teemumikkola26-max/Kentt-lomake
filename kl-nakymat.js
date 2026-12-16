@@ -50,6 +50,7 @@
     exportWord = function () { view = "purku"; render(); };
     renderEntriesCard = kirjauksetKortti;
     renderAttachmentsCard = liitteetKortti;
+    if (window.KLTaidot) KLTaidot.tallennaMenetelmaTiivis();
     ALK.exportFloorPlanPdf = exportFloorPlanPdf;
     exportFloorPlanPdf = pohjaPdf;
     ALK.renderFloorPlanCard = renderFloorPlanCard;
@@ -60,6 +61,9 @@
         b.onclick = () => kaantoValikko(floorPlanPreviewPage || 1);
         c.appendChild(b);
       }
+      if (c && !floorPlanBlob && window.KLPohjaKuvasta) {
+        const n = KLPohjaKuvasta.napit(); n.style.marginTop = "8px"; c.appendChild(n);
+      }
       return c;
     };
   }
@@ -68,6 +72,7 @@
   /* ---------- Reititys ---------- */
   function renderView() {
     if (window.KLVarmistus) KLVarmistus.muista();
+    if (window.KLTaidot && view === "project") KLTaidot.tallennaMenetelmaTiivis();
     if (window.__klJalkiToast) { const t = window.__klJalkiToast; window.__klJalkiToast = null; setTimeout(() => toast(t), 250); }
     if (!UUDET.includes(view)) {
       document.body.classList.remove("klc-auki", "kl-alapalkki-on");
@@ -122,6 +127,18 @@
     void uusi;
   }
 
+  /* ---------- Opit: sovellus ehdottaa, tutkija päättää (kl-taidot.js) ---------- */
+  function oppiKortti() {
+    if (!window.KLTaidot) return null;
+    const l = KLTaidot.ehdotukset(); if (!l.length) return null;
+    const e = l[0];
+    const c = el(`<div class="card kl-oppi"><div class="kl-oppi-ots">💡 Kenttälomake oppi${l.length > 1 ? ' <span class="badge">' + l.length + "</span>" : ""}</div>
+      <p>${esc(e.selitys || e.teksti)}</p>
+      <div class="kl-oppi-napit"><button type="button" class="btn btn-primary btn-sm" data-ok>Ota käyttöön</button><button type="button" class="btn btn-outline btn-sm" data-ei>Ei kiitos</button><a class="kl-oppi-linkki" href="taidot.html">Taidot ja opit</a></div></div>`);
+    c.querySelector("[data-ok]").onclick = () => { KLTaidot.hyvaksy(e.id); toast("Otettu käyttöön: Omat opit"); render(); };
+    c.querySelector("[data-ei]").onclick = () => { KLTaidot.hylkaa(e.id); render(); };
+    return c;
+  }
   /* ---------- Kohdesivu ---------- */
   function kohdesivu(app, footer, title) {
     const k = T().d();
@@ -136,10 +153,17 @@
       return;
     }
     const draft = renderPendingDraftCard(); if (draft) app.appendChild(draft);
+    const oppi = oppiKortti(); if (oppi) app.appendChild(oppi);
     app.appendChild(kohdeTiivis(k));
     app.appendChild(renderStudyPlanCard());
     app.appendChild(liitteetKortti(false));
     if (floorPlanBlob) app.appendChild(pohjakuvaKortti());
+    else if (window.KLPohjaKuvasta) {
+      // Ei PDF-pohjakuvaa: pohjakuvan voi kuvata tai valita kuvana (rajaus ja suoristus)
+      const c = el('<div class="card kl-pk"><h2>Pohjakuva</h2><div class="hint" style="margin-bottom:10px">Kohteesta ei ole pohjakuvaa. Ota kuva paperisesta pohjakuvasta tai poistumistiekartasta, tai valitse kuva tai PDF. Kuva rajataan ja suoristetaan ennen käyttöä.</div></div>');
+      c.appendChild(KLPohjaKuvasta.napit());
+      app.appendChild(c);
+    }
     app.appendChild(kirjauksetKortti());
     const puute = entries.filter((e) => { const m = T().menetelma(e.methodId); return m && findMissingRequired(e, m).length; }).length;
     const p = el(`<button type="button" class="card kl-purku"><span class="grow"><b>Purku ja raportti</b><span class="hint" style="display:block;margin:2px 0 0">${esc(puute ? "Täydennettävää " + puute + " kirjauksessa · tee autossa tai toimistolla" : entries.length ? (k.viety ? "Raportointipaketti viety " + new Date(k.viety).toLocaleDateString("fi-FI") : "Kirjaukset valmiina · raportointipaketti") : "Kun kirjaukset on tehty")}</span></span><span class="kl-nuoli">›</span></button>`);
@@ -326,7 +350,13 @@
           piirretty = tavoite;
         } catch (err) { /* jää perustarkkuuteen */ }
       };
+      // Korkea pohjakuva-alue (lämpökuvaus): pohjakuva alkaa suurennettuna niin, että se täyttää alueen korkeuden
+      if (o.korkeus && res.height < o.korkeus) zk.style.height = o.korkeus + "px";
       o.zoomApi = KLZoom.liita(zk, wrap, { avain: o.zoom + ":" + res.pageNum, terava });
+      if (o.korkeus && !o.zoomApi.oli && res.height < o.korkeus) {
+        const z = Math.min(4, o.korkeus / res.height);
+        if (z > 1.15) o.zoomApi.kohdista(0.5, 0.5, z);
+      }
     }
     wrap.addEventListener("click", (ev) => {
       const pin = ev.target.closest(".klp-pin");
@@ -440,12 +470,18 @@
       const k = T().d();
       if ((k.lampo.pisteet || []).length) {
         const doc = await getPdfDocument(alkup);
-        for (const p of k.lampo.pisteet) {
-          if (!p.sivu || p.x == null || p.sivu > doc.numPages) continue;
-          const vp = (await doc.getPage(p.sivu)).getViewport({ scale: 1 });
-          const x = p.x * vp.width, y = p.y * vp.height, R = Math.max(vp.width, vp.height) / 90;
-          if (p.suunta != null) { const a = (p.suunta - 90) * Math.PI / 180; lisat.push({ id: "lk-n-" + p.id, page: p.sivu, type: "arrow", pts: [[x, y], [x + Math.cos(a) * R * 4, y + Math.sin(a) * R * 4]], stroke: "#B5179E", width: 2, dash: "solid", arrowEnd: true }); }
-          lisat.push({ id: "lk-" + p.id, page: p.sivu, type: "stamp", kind: "LK", num: p.nro, pts: [[x, y]], size: R, author: "Kenttälomake" });
+        const ryhmat = KLLampo.ryhmat(k.lampo.pisteet.filter((p) => p.sivu && p.x != null && p.sivu <= doc.numPages));
+        for (const jasenet of ryhmat.values()) {
+          const a0 = jasenet[0], vp = (await doc.getPage(a0.sivu)).getViewport({ scale: 1 });
+          const x = a0.x * vp.width, y = a0.y * vp.height, R = Math.max(vp.width, vp.height) / 110;
+          jasenet.forEach((p) => {
+            if (p.suunta == null) return;
+            const a = (p.suunta - 90) * Math.PI / 180, x2 = x + Math.cos(a) * R * 3.5, y2 = y + Math.sin(a) * R * 3.5;
+            lisat.push({ id: "lk-n-" + p.id, page: a0.sivu, type: "arrow", pts: [[x, y], [x2, y2]], stroke: "#B5179E", width: Math.max(1, R / 6), dash: "solid", arrowEnd: true, author: "Kenttälomake" });
+            if (jasenet.length > 1) lisat.push({ id: "lk-k-" + p.id, page: a0.sivu, type: "stamp", kind: "#", num: p.nro, pts: [[x2 + Math.cos(a) * R * 1.3, y2 + Math.sin(a) * R * 1.3]], size: R * 0.6, stroke: "#B5179E", author: "Kenttälomake" });
+          });
+          const n = jasenet.map((p) => p.nro), perakkain = n.every((v, i) => i === 0 || v === n[i - 1] + 1);
+          lisat.push({ id: "lk-" + a0.id, page: a0.sivu, type: "stamp", kind: "LK", num: n.length === 1 ? n[0] : (perakkain ? n[0] + "–" + n[n.length - 1] : n.join(",")), pts: [[x, y]], size: R, author: "Kenttälomake" });
         }
       }
       floorPlanBlob = suora; _pdfDocCache = null; _pdfDocCacheBlob = null;
@@ -561,8 +597,10 @@
         app.appendChild(b);
       });
     } else {
-      const viim = []; entries.slice().reverse().forEach((e) => { if (!viim.includes(e.methodId) && viim.length < 4 && METHODS.some((m) => m.id === e.methodId)) viim.push(e.methodId); });
-      if (viim.length) { app.appendChild(el('<div class="section-label">Viimeksi käytetyt</div>')); viim.forEach((id) => app.appendChild(mRivi(T().menetelma(id)))); }
+      // Tämän kohteen viimeisimmät ja eri kohteista opitut usein käytetyt
+      const viim = []; entries.slice().reverse().forEach((e) => { if (!viim.includes(e.methodId) && viim.length < 3 && METHODS.some((m) => m.id === e.methodId)) viim.push(e.methodId); });
+      (window.KLTaidot ? KLTaidot.useinKaytetyt(6) : []).forEach((id) => { if (!viim.includes(id) && viim.length < 5 && METHODS.some((m) => m.id === id)) viim.push(id); });
+      if (viim.length) { app.appendChild(el('<div class="section-label">' + (entries.length ? "Viimeksi ja usein käytetyt" : "Usein käytetyt") + "</div>")); viim.forEach((id) => app.appendChild(mRivi(T().menetelma(id)))); }
     }
     app.appendChild(el('<div class="section-label">Hae menetelmä</div>'));
     const inp = el('<input type="search" class="kl-haku" placeholder="Kirjoita, esim. RH, näyte, paine" autocomplete="off" enterkeyhint="search" aria-label="Hae menetelmää">');
@@ -595,6 +633,8 @@
     const tyyppi = m && (m.fields || []).find((f) => f.id === "tyyppi" && f.type === "select");
     if (it && tyyppi) { const n = T().norm(it.text); const o = (tyyppi.options || []).find((x) => n.includes(T().norm(x).split(/[ ,(]/)[0])); if (o) values.tyyppi = o; }
     esivalinta = {};
+    values.__alku = Date.now();
+    if (window.KLTaidot) { const o = KLTaidot.oletuksetUuteen(e); if (o.length) KLTaidot.mittari("oletuksia_kaytetty", o.length); }
     editingEntry = e; editingIsNew = true;
     avaaKamera(e, true);
   }
@@ -604,7 +644,7 @@
     if (!uusi) { editingEntry = entry; editingIsNew = false; }
     view = "kamera"; autosave(true); render();
   }
-  window.KLNakymat = { avaaKamera, piirraPohja, isoPohja, sivunNimi, kaannaPohja, kaantoValikko, get kameraKirjaus() { return kameraKirjaus; } };
+  window.KLNakymat = { tallenna, avaaKamera, piirraPohja, isoPohja, sivunNimi, kaannaPohja, kaantoValikko, get kameraKirjaus() { return kameraKirjaus; } };
 
   /* ---------- Kirjauksen tiedot ---------- */
   function lomake(app, footer, title) {
@@ -612,6 +652,7 @@
     if (!m) { view = "project"; editingEntry = null; editingIsNew = false; render(); return; }
     title.textContent = m.name;
     tausta(async () => { if (await leaveEntryForm()) render(); }, "Takaisin kirjauksiin");
+    if (window.KLTaidot) { const mu = KLTaidot.muistutukset(m.id); if (mu.length) app.appendChild(el('<div class="kl-muistutus">🔔 ' + mu.map(esc).join("<br>🔔 ") + "</div>")); }
     app.appendChild(lomakeSisalto(m));
     const voi = editingIsNew || canEditEntry(editingEntry);
     footer.innerHTML = '<div class="footer-row">' + (voi ? '<button type="button" class="btn btn-outline kl-cambtn" aria-label="Lisää kuvia kameralla">📷</button>' : "") +
@@ -634,6 +675,7 @@
     const kaarit = {};
     T().synkTila(editingEntry);
     const piilossa = new Set(T().tilaKentat(m).map((f) => f.id));   // tila tulee Sijainti-kortista
+    if (window.KLTaidot) KLTaidot.piilotettavat(m).forEach((id) => piilossa.add(id));   // taidon "älä kysy"
     m.fields.forEach((f) => { const w = renderField(f, v); kaarit[f.id] = w; attachFieldGuide(w, f); spec.appendChild(w); });
     let hyppy = [];
     const nakyvyys = () => {
@@ -727,6 +769,8 @@
     }
     T().synkTila(e);
     const piilotetut = new Set(T().tilaKentat(m).map((f) => f.id));
+    const taidonPiilot = window.KLTaidot ? KLTaidot.piilotettavat(m) : new Set();
+    taidonPiilot.forEach((id) => piilotetut.add(id));
     const puuttuu = findMissingRequired(e, m).filter((f) => !piilotetut.has(f.id));
     if (puuttuu.length) {
       showFieldErrors(puuttuu.map((f) => [f, "Pakollinen tieto puuttuu"]));
@@ -734,6 +778,10 @@
       if (!ok) return;
     }
     clearFieldErrors();
+    const oliUusi = editingIsNew && !entries.includes(e);
+    if (window.KLTaidot && oliUusi) {
+      try { KLTaidot.kirjausTallennettu(e, { puuttuvat: puuttuu, silti: puuttuu.length > 0, kestoMs: e.values.__alku ? Date.now() - e.values.__alku : 0, piilotetut: taidonPiilot }); } catch (err) { console.warn("Opit", err); }
+    }
     if (editingIsNew && !entries.includes(e)) entries.push(e);
     T().d().viimeisin = { tilaId: e.values.__tila || null, methodId: e.methodId };
     const nro = entries.indexOf(e) + 1;
@@ -825,7 +873,15 @@
     const k = T().d();
     title.textContent = "Purku ja raportti";
     tausta(() => { view = "project"; render(); }, "Takaisin kohteeseen");
-    const puut = entries.map((e, i) => { const m = T().menetelma(e.methodId); if (m) T().synkTila(e); const tk = new Set(T().tilaKentat(m).map((f) => f.id)); return { e, i, m, p: m ? findMissingRequired(e, m).filter((f) => !tk.has(f.id)) : [] }; });
+    const puut = entries.map((e, i) => {
+      const m = T().menetelma(e.methodId); if (m) T().synkTila(e);
+      const tk = new Set(T().tilaKentat(m).map((f) => f.id));
+      if (window.KLTaidot && m) KLTaidot.piilotettavat(m).forEach((id) => tk.add(id));
+      let p = m ? findMissingRequired(e, m).filter((f) => !tk.has(f.id)) : [];
+      // Taidon "kysy": ei pakollinen, mutta raporttia varten pyydetty
+      if (window.KLTaidot && m) { const ky = KLTaidot.kysyttavat(m); m.fields.forEach((f) => { const x = (e.values || {})[f.id]; if (ky.has(f.id) && !tk.has(f.id) && !p.includes(f) && (x == null || String(x).trim() === "" || (Array.isArray(x) && !x.length))) p.push(f); }); }
+      return { e, i, m, p };
+    });
     const kesken = puut.filter((x) => x.p.length || !x.e.values.__tila && !x.e.marker);
     const perus = [!k.raportti ? "raporttityyppi" : "", !project.projektinumero ? "projektinumero" : "", !project.tutkija ? "tutkija" : ""].filter(Boolean);
     const avoimet = studyPlan.items.filter((it) => { const s = studyItemState(it); return s === "open" || s === "part"; });
@@ -846,7 +902,7 @@
     if (!kesken.length && !perus.length && entries.length) app.appendChild(el('<div class="card" style="background:#eef6ee;border-color:#cfe3cf">✓ Ei puutteita. Aineisto on valmis vietäväksi.</div>'));
     footer.innerHTML = '<button type="button" class="btn btn-primary btn-block" id="klVie">⬇ Vie raportointipaketti (ZIP)</button>';
     footer.querySelector("#klVie").onclick = async () => {
-      if (!entries.length && !k.yleiskuvat.length && !k.muistio.length) { toast("Kohteessa ei ole vielä kirjauksia"); return; }
+      if (!entries.length && !k.yleiskuvat.length && !k.muistio.length && !k.lampo.pisteet.length) { toast("Kohteessa ei ole vielä kirjauksia"); return; }
       if (window.KLVienti) await KLVienti.vie();
     };
   }

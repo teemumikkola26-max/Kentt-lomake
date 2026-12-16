@@ -19,6 +19,7 @@
     o = o || {};
     wrap.classList.add("kl-zoom");
     inner.classList.add("kl-zinner");
+    const oli = !!(o.avain && muisti.has(o.avain));
     const st = Object.assign({ z: 1, x: 0, y: 0 }, (o.avain && muisti.get(o.avain)) || {});
     const ctl = document.createElement("div");
     ctl.className = "kl-zctl";
@@ -130,7 +131,7 @@
     }, { passive: false });
     nayta();
     return {
-      tila: st,
+      tila: st, oli,
       palauta() { st.z = 1; st.x = 0; st.y = 0; nayta(); },
       kohdista(rx, ry, z) { const s = koko(); st.z = Math.max(st.z, z || 3); st.x = s.ww / 2 - s.ox - rx * s.bw * st.z; st.y = s.wh / 2 - s.oy - ry * s.bh * st.z; nayta(); }
     };

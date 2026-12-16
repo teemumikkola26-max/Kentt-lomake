@@ -105,6 +105,7 @@
           '<button type="button" class="klc-r klc-valo" data-c="valo" aria-label="Salama: pois">⚡<small data-valo>pois</small></button></div>' +
         '<div class="klc-teksti"><textarea data-teksti rows="1" placeholder="Kirjoita tai sanele: tila, havainnot, lukemat" enterkeyhint="done"></textarea><div class="klc-sirut" data-sirut></div></div>' +
         (yk ? '<div class="klc-merkki">YLEISKUVA · ei kirjaukseen</div>' : "") +
+        (!yk && window.KLTaidot && KLTaidot.muistutukset(e.methodId).length ? '<div class="klc-muistutus">🔔 ' + KLTaidot.muistutukset(e.methodId).map(esc).join(" · ") + "</div>" : "") +
         '<div class="klc-zoom" data-zoom></div>' +
         '<div class="klc-ala"><div class="klc-vasen"><button type="button" class="klc-r" data-c="galleria" aria-label="Lisää kuvia galleriasta">🖼</button>' +
           '<button type="button" class="klc-mic" data-mic aria-label="Sanele: pidä pohjassa tai napauta"><span class="i">🎤</span><span data-ml>Sanele</span></button></div>' +
@@ -226,6 +227,7 @@
       if (x.yk) { const i = k.yleiskuvat.findIndex((y) => y.id === x.yk); if (i >= 0) { k.yleiskuvat.splice(i, 1); n = Math.max(0, n - 1); } const v = k.yleiskuvat[k.yleiskuvat.length - 1]; viimeisin = n && v && v.blob ? URL.createObjectURL(v.blob) : null; }
       else { removeEntryPhoto(e, x.kuva); const v = e.photos[e.photos.length - 1]; viimeisin = v ? v.url : null; }
       paivita(); autosave(true); toast("Kuva poistettu");
+      if (window.KLTaidot) KLTaidot.mittari("kumotut_kuvat");
     }
 
     let kuvataan = false;
@@ -251,8 +253,18 @@
       if (!t) return;
       // Puhekomennot (Kirjurin K2): pelkkä "kumoa" poistaa viimeisimmän kuvan, "valmis" sulkee kameran
       const komento = t.toLowerCase().replace(/[.!,]/g, "").trim();
-      if (/^kumoa( kuva| viimeisin( kuva)?)?$/.test(komento)) { if (kumottava) kumoa(); else toast("Ei kumottavaa kuvaa"); return; }
-      if (/^(valmis|lopeta kuvaus)$/.test(komento)) { sulje(false); return; }
+      if (/^kumoa( kuva| viimeisin( kuva)?)?$/.test(komento)) { if (window.KLTaidot) KLTaidot.mittari("puhekomennot"); if (kumottava) kumoa(); else toast("Ei kumottavaa kuvaa"); return; }
+      if (/^(valmis|lopeta kuvaus)$/.test(komento)) { if (window.KLTaidot) KLTaidot.mittari("puhekomennot"); sulje(false); return; }
+      // Taitojen omat puhekomennot: lause yksinään tai sanelun lopussa
+      const oma = window.KLTaidot && KLTaidot.komento(t);
+      if (oma) {
+        KLTaidot.mittari("puhekomennot");
+        if (oma.loput) await teksti(oma.loput);
+        if (oma.toiminto === "kumoa") { if (kumottava) kumoa(); return; }
+        if (oma.toiminto === "valmis") { sulje(false); return; }
+        if (oma.toiminto === "seuraava" && !yk) { await sulje(false); if (window.KLNakymat && view === "entryForm") KLNakymat.tallenna(true); return; }
+        if (oma.toiminto === "yleiskuva") { toast("Yleiskuva: valitse Yleiskuva menetelmän valinnasta"); return; }
+      }
       if (yk) {
         const tt = T().tilaTekstiin(t);
         if (tt) { ykSij.tilaId = tt.id; sirut.push(T().tilaNimi(tt)); }

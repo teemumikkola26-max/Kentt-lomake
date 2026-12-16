@@ -1,4 +1,27 @@
-# PBM Kenttälomake 2.4 (16.12.2026)
+# PBM Kenttälomake 2.7 (16.12.2026)
+
+## Muutokset versioon 2.6: taidot ja opit (sovellus paranee käytössä)
+
+- **Opit:** sovellus seuraa kirjauksia ja ehdottaa parannuksia kohdesivun kortissa *💡 Kenttälomake oppi* (Ota käyttöön / Ei kiitos). Hyväksytyt kertyvät taitoon *Omat opit*:
+  - sama valinta neljässä peräkkäisessä kirjauksessa → täytetään valmiiksi
+  - kenttä tyhjänä kuudessa peräkkäisessä kirjauksessa → piilotetaan
+  - sama pakollinen tieto puuttunut kahdesti → muistutus kameraan ja kirjaukseen
+  - luku kirjoitettu käsin, vaikka se oli sanelussa sanan jälkeen (kahdesti) → sana tunnistetaan jatkossa tämän kentän tiedoksi
+  - ilman hyväksyntää vain menetelmien järjestys: *Usein käytetyt* eri kohteista menetelmän valinnassa
+- **Taidot** samassa muodossa kuin Kirjurissa (`kirjuri-taito` v1): oletukset, kysy (Purku-vaiheen puutelistalle), älä kysy (piilotus), muistutus, lyhenteet (laajennetaan vain tulkintaa varten), puhekomennot (seuraava, kumoa, valmis) ja ohje raportille (raportointipaketin LUE_MINUT.txt ja havainnot.json). Laajennukset: `muistutukset` menetelmittäin ja `sanat` (kentän tunnistussanat).
+- **Taidot ja opit -sivu** (`taidot.html`, aloitussivulla Asetukset ja ylläpito → 🧠 Taidot ja opit): odottavat opit, Omat opit sääntöineen (jokaisen voi poistaa), taidot (päälle/pois, vie tiedostoksi, kopioi, poista), liitä taito tekstinä, tuo tiedosto, uusi taito -lomake ja käytön yhteenveto (pelkät luvut) kopioitavaksi Claudelle kehitysehdotuksia varten.
+- **Tietosuoja:** opit ja taidot tallentuvat vain puhelimeen. Vapaatekstikenttien sisältöä ei tallenneta; mukana ovat vain valintakenttien arvot, kenttien nimet ja sanelun yksittäiset avainsanat.
+
+## Muutokset versioon 2.5
+
+- **Pohjakuva valokuvasta**, kun PDF-pohjakuvaa ei ole: kohdesivulla ja kohteen Liitteet-kortissa painikkeet *📷 Ota kuva pohjakuvasta* ja *🖼 Valitse kuva tai PDF*. Rajausnäkymässä neljä kulmaa vedetään pohjakuvan kulmiin, jolloin vinosta otettu kuva myös suoristuu. Kääntö 90° (↺ ↻), *Koko kuva* ja *Tehosta* (harmaasävy, varjojen ja epätasaisen valaistuksen tasoitus, kontrasti; oletuksena päällä). Tulos tallennetaan PDF:nä (pidempi sivu A3:n mitoissa), joten se toimii kuten muutkin pohjakuvat.
+
+## Muutokset versioon 2.4
+
+- **Lämpökuvaus:** kuvausolosuhteet tiivinä korttina (neljä kenttää rinnakkain, vaihe pieninä valintoina); kortti menee kiinni, kun sisä- ja ulkolämpötila on kirjattu, ja yhteenveto näkyy otsikossa. Pohjakuva-alue on noin 60 % näytön korkeudesta, ja pohjakuva alkaa suurennettuna alueen korkeuteen.
+- **Useampi lämpökuva samasta kohdasta** (Kirjurin K3.17): ohjeessa painike *＋ Samasta kohdasta kuin LKn*, merkin napautuksesta valinta *Uusi kuva samasta kohdasta*, myös LK-merkinnän muokkauksessa. Samasta kohdasta otetut kuvat näkyvät yhtenä merkkinä (LK1–3), jokaisella kuvalla oma nuoli ja nuolen kärjessä kuvan numero. Tila koskee koko ryhmää. Raportointipaketissa kenttä *samasta_kohdasta*, pohjapiirroksessa ja PDF:ssä sama esitys.
+- **LK-nuolet pysyvät samankokoisina zoomattaessa** (aiemmin nuolen kärki kasvoi zoomin mukana).
+- Raportointipaketin voi viedä myös, kun kohteessa on vain lämpökuvauksen merkintöjä.
 
 ## Muutokset versioon 2.3
 
@@ -59,13 +82,15 @@ Kenttälomakkeen omat menetelmät ja niiden lisäksi Kirjurin menetelmät, joita
 - `kl-zoom.js`: pohjakuvan zoomaus
 - `kl-varmistus.js`: sivun päivitys, pysyvä tallennus ja vientimuistutus
 - `kl-palautus.js`: kohteen palautus raportointipaketista (aloitussivu)
+- `kl-pohjakuva.js`: pohjakuva valokuvasta (rajaus, suoristus, tehostus)
+- `kl-taidot.js`, `taidot.html`: taidot ja opit
 - `kl-menetelmat.js`: Kirjurin menetelmät
 - `kl-silta.js`: yhteys Kirjurin moduuleihin
 - `kl2.css`: tyylit
 - `kirjuri/`: Kirjurin kamera, sanelu, kenttätäyttö ja mittarin luku muuttamattomina
 - `lib/`: kirjastot (ei CDN-latauksia)
 - `lomakepohjat-oletus.js`: kuntoarvion ja kuntotarkastuksen pohjat, jotka tuodaan laitteelle automaattisesti
-- `testit/`: Playwright-testit (`savu2.py`, `savu3.py`, `savu4.py`, `paivitys.py`, `nipistys.py`, `kaanto.py`, `k63.py`, `merkinnat.py`, `pohjapdf.py`)
+- `testit/`: Playwright-testit (`savu2.py`, `savu3.py`, `savu4.py`, `paivitys.py`, `nipistys.py`, `kaanto.py`, `k63.py`, `merkinnat.py`, `pohjapdf.py`, `lampo.py`, `pohjakuvasta.py`, `opit.py`)
 
 ## Poistettu
 

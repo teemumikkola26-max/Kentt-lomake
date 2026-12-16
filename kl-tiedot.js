@@ -200,11 +200,13 @@
       v[k] = ed ? ed + (/[.!?]$/.test(ed) ? " " : ". ") + uusiTeksti : uusiTeksti;
     }
     v.__sanelu = uusiTeksti ? [v.__sanelu, uusiTeksti].filter(Boolean).join(". ") : (v.__sanelu || "");
-    const teksti = [v.__sanelu, v[tekstikentta(m)]].filter(Boolean).join(". ");
+    // Taitojen lyhenteet laajennetaan vain tulkintaa varten; kirjoitettu teksti säilyy sellaisenaan
+    const laaj = (x) => (window.KLTaidot ? KLTaidot.laajenna(x) : x);
+    const teksti = laaj([v.__sanelu, v[tekstikentta(m)]].filter(Boolean).join(". "));
     v.__auto = v.__auto || {};
     // Tila: vain jos tutkija ei ole valinnut sitä itse
     if (!v.__tila || v.__auto.tila) {
-      const t = tilaTekstiin(teksti) || uusiTilaTekstista(uusiTeksti || teksti);
+      const t = tilaTekstiin(teksti) || uusiTilaTekstista(laaj(uusiTeksti || "") || teksti);
       if (t && t.id !== v.__tila) { v.__tila = t.id; v.__auto.tila = "sanelu"; tunnistettu.push(tilaNimi(t)); }
     }
     // Kentät Kirjurin kenttätäytöllä (avainsanat ja yksiköt kentän nimestä)

@@ -17,6 +17,7 @@
 <script src="kuntoarvio-talo2000_def.js"></script>
 <script src="lib/jszip.min.js"></script>
 <script src="kl-palautus.js"></script>
+<script src="kl-taidot.js"></script>
 <title>Kenttälomakkeet</title>
 <style>
   :root{
@@ -134,6 +135,7 @@
   <details class="admin" id="adminSection">
     <summary>Asetukset ja ylläpito</summary>
     <div class="admin-body">
+      <a class="dc-btn dc-btn-block" href="taidot.html" id="taidotLinkki" style="margin-bottom:14px;">🧠 Taidot ja opit<span id="taidotN"></span></a>
       <h2 id="usersTitle">Käyttäjät</h2>
       <p class="hint">Valittu käyttäjä tulee uusien kohteiden tutkijaksi. Pääkäyttäjät näkevät ylläpitotoiminnot, kuten menetelmien muokkauksen. Jos pääkäyttäjiä ei ole valittu, kaikki näkevät ylläpitotoiminnot.</p>
       <div id="adminNote" class="hint" role="status" style="display:none;"></div>
@@ -675,7 +677,7 @@ backupFileInput.addEventListener("change", async () => {
 });
 
 renderForms();
-document.getElementById("footerNote").textContent = "PBM · Kenttälomakkeet · versio 2.4";
+document.getElementById("footerNote").textContent = "PBM · Kenttälomakkeet · versio 2.7";
 document.getElementById("btnUusiKohde").addEventListener("click", () => { window.location.href = "kenttalomake.html"; });
 (function asetukset(){
   const ASK = "kenttalomake_ask_save_location_v1", DEV = "kenttalomake_save_camera_to_device";
@@ -685,6 +687,10 @@ document.getElementById("btnUusiKohde").addEventListener("click", () => { window
   d.addEventListener("change", () => { try{ localStorage.setItem(DEV, d.checked ? "1" : "0"); }catch(e){} });
 })();
 window.addEventListener("pageshow", (e) => { if (e.persisted) renderDrafts(); });
+</script>
+<script>
+/* Odottavien oppien määrä Taidot ja opit -painikkeeseen */
+(function(){ try { const n = window.KLTaidot ? KLTaidot.ehdotukset().length : 0; if (n) document.getElementById("taidotN").textContent = " · " + n + (n === 1 ? " uusi ehdotus" : " uutta ehdotusta"); } catch (e) {} })();
 </script>
 </body>
 </html>

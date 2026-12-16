@@ -58,12 +58,23 @@
         g.fillStyle = "#C8102E"; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
         g.fillStyle = "#fff"; g.font = "bold " + Math.round(r * 1.05) + "px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(i + 1), x, y);
       });
-      // Lämpökuvien LK-merkinnät
-      T().d().lampo.pisteet.filter((p) => (p.sivu || 1) === s).forEach((p) => {
-        const x = p.x * c.width, y = p.y * c.height;
+      // Lämpökuvien LK-merkinnät: samasta kohdasta otetut kuvat yhtenä merkkinä, jokaisella kuvalla oma nuoli ja numero
+      KLLampo.ryhmat(T().d().lampo.pisteet.filter((p) => (p.sivu || 1) === s && p.x != null)).forEach((jasenet) => {
+        const a0 = jasenet[0], x = a0.x * c.width, y = a0.y * c.height, monta = jasenet.length > 1;
         g.strokeStyle = "#B5179E"; g.fillStyle = "#B5179E"; g.lineWidth = Math.max(3, r / 4);
-        if (p.suunta != null) { const a = (p.suunta - 90) * Math.PI / 180; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * r * 3, y + Math.sin(a) * r * 3); g.stroke(); }
-        g.fillRect(x - r, y - r * 0.7, r * 2.4, r * 1.4); g.fillStyle = "#fff"; g.font = "bold " + Math.round(r * 0.9) + "px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("LK" + p.nro, x + r * 0.2, y);
+        jasenet.forEach((p) => {
+          if (p.suunta == null) return;
+          const a = (p.suunta - 90) * Math.PI / 180, x2 = x + Math.cos(a) * r * 3.2, y2 = y + Math.sin(a) * r * 3.2;
+          g.strokeStyle = "#B5179E"; g.fillStyle = "#B5179E";
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+          g.beginPath(); g.moveTo(x2 + Math.cos(a) * r * 0.7, y2 + Math.sin(a) * r * 0.7); g.lineTo(x2 + Math.cos(a + 2.4) * r * 0.6, y2 + Math.sin(a + 2.4) * r * 0.6); g.lineTo(x2 + Math.cos(a - 2.4) * r * 0.6, y2 + Math.sin(a - 2.4) * r * 0.6); g.closePath(); g.fill();
+          if (monta) { const tx = x2 + Math.cos(a) * r * 1.6, ty = y2 + Math.sin(a) * r * 1.6; g.beginPath(); g.arc(tx, ty, r * 0.6, 0, Math.PI * 2); g.fill(); g.fillStyle = "#fff"; g.font = "bold " + Math.round(r * 0.7) + "px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(p.nro), tx, ty); }
+        });
+        const nimi = KLLampo.ryhmaNimi(jasenet);
+        g.font = "bold " + Math.round(r * 0.9) + "px sans-serif";
+        const lev = Math.max(r * 2.4, g.measureText(nimi).width + r * 0.8);
+        g.fillStyle = "#B5179E"; g.fillRect(x - lev / 2, y - r * 0.7, lev, r * 1.4);
+        g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(nimi, x, y);
       });
       const b = await new Promise((res) => c.toBlob(res, "image/png"));
       const p = "pohjapiirrokset/" + safe(window.KLNakymat ? KLNakymat.sivunNimi(s) : "sivu_" + s) + ".png";
@@ -101,7 +112,7 @@
       L.push("## Lämpökuvaus", "");
       const o = j.lampokuvaus.olosuhteet || {};
       L.push("- Olosuhteet: " + ["sisä " + (o.sisa || "–") + " °C", "ulko " + (o.ulko || "–") + " °C", "painesuhde " + (o.paine || "–") + " Pa", "RH " + (o.rh || "–") + " %", o.vaihe || ""].filter(Boolean).join(", "));
-      j.lampokuvaus.merkinnat.forEach((p) => L.push("- " + p.tunnus + ": " + [p.tila, p.suunta ? "kuvaussuunta " + p.suunta : "", p.kamera ? "lämpökameran kuva " + p.kamera : "", p.huomio].filter(Boolean).join(", ")));
+      j.lampokuvaus.merkinnat.forEach((p) => L.push("- " + p.tunnus + ": " + [p.samasta_kohdasta ? "samasta kohdasta kuin " + p.samasta_kohdasta : "", p.tila, p.suunta ? "kuvaussuunta " + p.suunta : "", p.kamera ? "lämpökameran kuva " + p.kamera : "", p.huomio].filter(Boolean).join(", ")));
       L.push("");
     }
     if ((j.yleiskuvat || []).length) { L.push("## Yleiskuvat", ""); j.yleiskuvat.forEach((y) => L.push("- " + y.tiedosto + (y.tila ? " (" + y.tila + ")" : ""))); L.push(""); }
@@ -111,7 +122,7 @@
   }
   const LUE_MINUT =
     "KENTTÄHAVAINNOT – OHJE AINEISTON KÄYTTÖÖN\n==========================================\n\n" +
-    "Aineisto on koottu kentällä PBM Kenttälomakkeella (versio 2.4, Kirjurin pakettimuoto). Tiedostot:\n" +
+    "Aineisto on koottu kentällä PBM Kenttälomakkeella (versio 2.7, Kirjurin pakettimuoto). Tiedostot:\n" +
     "  havainnot.md     havainnot luettavassa muodossa\n" +
     "  havainnot.json   samat tiedot jäsenneltynä\n" +
     "  kuvat/           kirjausten kuvat, nimetty kirjauksen tunnuksella (H01_1.jpg)\n" +
@@ -133,6 +144,7 @@
     "8. Muistiinpano, jonka lähde on \"tilaaja kertoi\", esitetään muodossa \"saadun tiedon mukaan\".\n" +
     "9. Paine-eromittauksessa miinusmerkkinen painesuhde = kirjauksen tila on alipaineinen.\n" +
     "10. Lämpökuvauksen LK-merkinnät kertovat kuvauspaikan ja -suunnan; lämpökuvat ovat lämpökamerassa.\n" +
+    "    Samasta kohdasta otetut kuvat (samasta_kohdasta) ovat pohjapiirroksessa yhtenä merkkinä, kuvilla omat nuolet.\n" +
     "11. Johtopäätökset ja korjaussuositukset tarkistaa ja hyväksyy raportin allekirjoittava tutkija.\n";
 
   /* Varmuuskopio: kohteen koko tila, josta kohteen voi palauttaa aloitussivulla
@@ -202,7 +214,7 @@
       try { pohjat = await pohjapiirrokset(zip); } catch (err) { console.warn("Pohjapiirrokset", err); }
       const lp = k.lampo;
       const j = {
-        muoto: FORMAT, viety: new Date().toISOString(), sovellus: "PBM Kenttälomake 2.4",
+        muoto: FORMAT, viety: new Date().toISOString(), sovellus: "PBM Kenttälomake 2.7",
         kohde: { nimi: project.nimi || "", osoite: project.osoite || "", tilaaja: project.tilaaja || null, projektinumero: project.projektinumero || "", tutkija: project.tutkija || "", tutkimuspaiva: project.pvm || "",
           kirjaajat: Array.from(new Set(entries.map((e) => e.author).filter(Boolean))) },
         raportti: T().raporttiNimi(k.raportti) || null,
@@ -216,14 +228,17 @@
         lahtotiedot: (k.lahtotiedostot || []).length ? k.lahtotiedostot : null,
         yleiskuvat: yk.length ? yk : null,
         pohjapiirrokset: pohjat.length ? pohjat : null,
-        lampokuvaus: lp.pisteet.length ? { olosuhteet: lp.olot, merkinnat: lp.pisteet.map((p) => ({ tunnus: "LK" + p.nro, tila: T().tila(p.tilaId) ? T().tilaNimi(T().tila(p.tilaId)) : null, suunta: p.suunta != null ? Math.round(p.suunta) + "°" : null, kamera: p.kamera || "", huomio: p.huomio || "" })) } : null,
+        lampokuvaus: lp.pisteet.length ? { olosuhteet: lp.olot, merkinnat: lp.pisteet.slice().sort((a, b) => a.nro - b.nro).map((p) => ({ tunnus: "LK" + p.nro, samasta_kohdasta: (() => { const eka = lp.pisteet.filter((x) => (x.ryhma || x.id) === (p.ryhma || p.id)).sort((a, b) => a.nro - b.nro)[0]; return eka && eka !== p ? "LK" + eka.nro : null; })(), tila: T().tila(p.tilaId) ? T().tilaNimi(T().tila(p.tilaId)) : null, suunta: p.suunta != null ? Math.round(p.suunta) + "°" : null, kamera: p.kamera || "", huomio: p.huomio || "" })) } : null,
         muistiinpanot: k.muistio.length ? k.muistio.map((n) => ({ teksti: n.teksti, lahde: n.kuultu ? "tilaaja kertoi" : "tutkija", tila: T().tila(n.tilaId) ? T().tilaNimi(T().tila(n.tilaId)) : null, aika: n.aika })) : null,
         avoimet_puutteet: havainnot.filter((h) => h.puuttuvat.length).map((h) => h.tunnus + ": " + h.puuttuvat.join(", "))
       };
       await varmuuskopio(zip, kuvaPolut, ykPolut);
+      if (window.KLTaidot) { const oh = KLTaidot.raportille(Array.from(new Set(entries.map((e) => e.methodId)))); if (oh.length) j.ohjeet_raportille = oh; }
       zip.file("havainnot.json", JSON.stringify(j, null, 2));
       zip.file("havainnot.md", rakennaMd(j));
-      zip.file("LUE_MINUT.txt", LUE_MINUT);
+      // Tutkijan taidoista: ohjeet raportin laatijalle (käytettyjen menetelmien mukaan)
+      const ohjeet = window.KLTaidot ? KLTaidot.raportille(Array.from(new Set(entries.map((e) => e.methodId)))) : [];
+      zip.file("LUE_MINUT.txt", LUE_MINUT + (ohjeet.length ? "\nTUTKIJAN OHJEET RAPORTILLE (taidoista)\n\n" + ohjeet.map((o) => "- " + o.taito + ": " + o.ohje).join("\n") + "\n" : ""));
       const blob = await zip.generateAsync({ type: "blob" });
       const nimi = [safe(project.nimi) || "kohde", project.pvm || new Date().toISOString().slice(0, 10)].join("_") + ".zip";
       if (typeof saveFileAs === "function") await saveFileAs(blob, nimi, "raportointipaketti"); else downloadBlob(blob, nimi);

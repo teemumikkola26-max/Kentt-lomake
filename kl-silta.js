@@ -71,8 +71,18 @@
     const l = String(f.label || f.id || ""), m = l.match(YKSIKKO);
     const u = f.unit || (m && /^(%|°C|°|mm|cm|m|Pa|h|min|vrk|ppm|l\/s|m³\/h|g\/m³|dB|kg|N|MPa|s|mg\/m³|Bq\/m³|paino-%|digit|kpl)$/i.test(m[1]) ? m[1] : "");
     const out = { k: f.id, l: u && m ? l.replace(YKSIKKO, "") : l, u, req: !!f.req, ph: f.placeholder || "" };
-    const sanat = Array.isArray(f.sanat) && f.sanat.length ? f.sanat : KL_SANAT[mid + "." + f.id];
-    if (sanat) out.sanat = sanat.slice();
+    let sanat = Array.isArray(f.sanat) && f.sanat.length ? f.sanat.slice() : (KL_SANAT[mid + "." + f.id] || []).slice();
+    // Opitut ja taitojen tunnistussanat (Omat opit)
+    if (window.KLTaidot) {
+      const opitut = KLTaidot.sanatKentalle(mid, f.id);
+      if (opitut.length && !sanat.length) {
+        // FieldFill käyttää annettuja sanoja nimen sijaan, joten nimen alku pidetään mukana
+        const st = l.toLowerCase().split(/[\s,/()]+/).filter((w) => w.length >= 3)[0] || "";
+        if (st) sanat.push(st.slice(0, Math.max(4, st.length - 2)));
+      }
+      opitut.forEach((w) => { if (!sanat.includes(w)) sanat.push(w); });
+    }
+    if (sanat.length) out.sanat = sanat;
     if (KL_KOODI[mid + "." + f.id]) out.koodi = true;
     if (f.type === "number" && u && u !== "h") out.mittaus = true;
     if (f.type === "number") out.t = "num";
@@ -101,7 +111,12 @@
     return { id: m.id, nimi: m.name, lyhyt: m.short || "", kentat: (m.fields || []).map((f) => kentta(f, m.id)), sanasto: m.sanasto || [] };
   }
   const muunnetut = new Map();
-  const mm = (id) => { const m = klMenetelma(id); const avain = id + "|" + JSON.stringify(m && m.fields || []).length; if (!muunnetut.has(avain)) muunnetut.set(avain, menetelma(id)); return muunnetut.get(avain); };
+  const mm = (id) => { const m = klMenetelma(id); let tv = 0; try { tv = (localStorage.getItem("kl2.taidot") || "").length; } catch (e) { tv = 0; }
+    // taitojen muutos (opitut sanat) uusii muunnoksen
+    const avain = id + "|" + JSON.stringify(m && m.fields || []).length + "|" + tv;
+    if (!muunnetut.has(avain)) muunnetut.set(avain, menetelma(id));
+    return muunnetut.get(avain);
+  };
   window.M = window.M || {
     menetelma: (id) => mm(id),
     get MENETELMAT() { return (typeof METHODS !== "undefined" ? METHODS : []).map((m) => mm(m.id)); },

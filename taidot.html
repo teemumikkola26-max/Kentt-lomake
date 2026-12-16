@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>Taidot ja opit</title>
+<script src="ui-kit.js"></script>
+<script src="kl-taidot.js"></script>
+<style>
+  :root{--ink:#1c2430;--soft:#4a5568;--paper:#f4f2ec;--line:#dcd7cb;--line-strong:#b9b2a0;--accent:#C8102E;--ok:#2f6b3a;--ok-bg:#e6f0ea;--warn-bg:#fbf1de}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:3px solid #ED1C24;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+  header a{font-size:26px;text-decoration:none;color:var(--ink);width:40px;text-align:center}
+  header h1{font-size:19px;margin:0}
+  main{max-width:720px;margin:0 auto;padding:14px 12px 60px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 12px}
+  h2{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+  .badge{background:var(--accent);color:#fff;border-radius:99px;font-size:12px;padding:1px 8px}
+  .hint{color:var(--soft);font-size:14px;margin:4px 0 10px}
+  .btn{border:1.5px solid var(--line-strong);background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;min-height:44px;font:inherit;font-weight:700;cursor:pointer}
+  .btn-p{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn-s{min-height:36px;padding:5px 10px;font-size:14px}
+  .btn-b{width:100%}
+  .rivi{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .oppi{border:2px solid #f2c94c;background:#fffbea;border-radius:10px;padding:10px 12px;margin:0 0 8px}
+  .oppi p{margin:0 0 8px}
+  .saanto{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+  .saanto span{flex:1}
+  .x{border:0;background:none;color:var(--accent);font-size:18px;width:36px;height:32px;cursor:pointer}
+  .taito-ots{display:flex;align-items:center;gap:8px}
+  .taito-ots b{flex:1}
+  .kytkin{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600}
+  .kytkin input{width:22px;height:22px}
+  textarea,input[type=text],select{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line-strong);border-radius:8px;background:#fff;color:var(--ink)}
+  textarea{min-height:90px;resize:vertical}
+  label.l{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
+  .var{background:var(--warn-bg);border-radius:8px;padding:8px 10px;font-size:14px;margin:8px 0}
+  .kuvaus{background:var(--ok-bg);border-radius:8px;padding:8px 10px;font-size:14px;margin:8px 0}
+  .kuvaus div,.var div{margin:2px 0}
+  pre{white-space:pre-wrap;background:#f7f6f2;border-radius:8px;padding:10px;font-size:13px}
+  details>summary{cursor:pointer;font-weight:700;padding:6px 0}
+  .lomrivi{display:grid;grid-template-columns:1fr 1fr 36px;gap:6px;margin:6px 0}
+  .mlist{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+  .mlist label{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:14px}
+  .tyhja{color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+<header><a href="index.html" id="takaisin" aria-label="Takaisin">‹</a><h1>Taidot ja opit</h1></header>
+<main>
+  <div class="card">
+    <h2>Miten Kenttälomake oppii</h2>
+    <p class="hint" style="margin:0">Sovellus seuraa kirjauksiasi ja ehdottaa parannuksia: valmiiksi täytettäviä valintoja, piilotettavia kenttiä, muistutuksia ja sanelun tunnistussanoja. Sinä päätät jokaisesta. Hyväksytyt kertyvät kohtaan Omat opit. Tiedot pysyvät tässä puhelimessa; vapaatekstikenttien sisältöä ei tallenneta.</p>
+  </div>
+  <div class="card" id="ehdotukset"></div>
+  <div class="card" id="omat"></div>
+  <div class="card" id="taidot"></div>
+  <div class="card">
+    <h2>Lisää taito</h2>
+    <details id="liitaD"><summary>Liitä taito tekstinä</summary>
+      <p class="hint">Liitä taito (JSON, myös koodilohko kelpaa). Sama muoto kuin Kirjurissa, joten Kirjurin taidot toimivat myös tässä.</p>
+      <textarea id="liita" placeholder='{"format":"kirjuri-taito","versio":1,...}'></textarea>
+      <div id="liitaTulos"></div>
+      <div class="rivi" style="margin-top:8px"><button class="btn" id="liitaTark">Tarkista</button><button class="btn btn-p" id="liitaOk" hidden>Ota käyttöön</button></div>
+    </details>
+    <details><summary>Tuo tiedosto</summary>
+      <p class="hint">Valitse .kirjuri-taito.json tai .json-tiedosto.</p>
+      <input type="file" id="tuo" accept=".json,application/json">
+    </details>
+    <details id="uusiD"><summary>Uusi taito</summary>
+      <label class="l" for="uNimi">Nimi</label><input type="text" id="uNimi" placeholder="esim. Betonilaatan RH-mittaus">
+      <label class="l" for="uKuvaus">Kuvaus</label><input type="text" id="uKuvaus">
+      <label class="l">Menetelmät (tyhjä = kaikki kirjaukset)</label><div class="mlist" id="uMen"></div>
+      <label class="l">Täytä valmiiksi</label><div id="uOlet"></div><button class="btn btn-s" id="uOletLisaa">＋ Lisää oletus</button>
+      <label class="l">Kysy Purku-vaiheessa (vaikka ei pakollinen)</label><div id="uKysy"></div><button class="btn btn-s" id="uKysyLisaa">＋ Lisää kenttä</button>
+      <label class="l">Piilota kenttä</label><div id="uPiil"></div><button class="btn btn-s" id="uPiilLisaa">＋ Lisää kenttä</button>
+      <label class="l" for="uMuista">Muistutus kameraan ja kirjaukseen</label><input type="text" id="uMuista" placeholder="esim. vertailumittaus huoneilmasta">
+      <label class="l">Lyhenteet sanelussa</label><div id="uLyh"></div><button class="btn btn-s" id="uLyhLisaa">＋ Lisää lyhenne</button>
+      <label class="l">Puhekomennot kamerassa</label><div id="uKom"></div><button class="btn btn-s" id="uKomLisaa">＋ Lisää komento</button>
+      <label class="l" for="uRap">Ohje raportille (raportointipaketin LUE_MINUT.txt)</label><textarea id="uRap" placeholder="Älä kirjoita viitearvoja tai pykäliä muistista."></textarea>
+      <button class="btn btn-p btn-b" id="uTallenna" style="margin-top:12px">Tallenna taito</button>
+    </details>
+  </div>
+  <div class="card">
+    <h2>Käyttö</h2>
+    <p class="hint">Pelkät luvut, ei kohde- tai henkilötietoja. Kopioi yhteenveto ja anna se Claudelle kehitysehdotuksia varten.</p>
+    <pre id="yht"></pre>
+    <button class="btn" id="kopioiYht">Kopioi yhteenveto</button>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+  const T = window.KLTaidot;
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const mn = (id) => { const m = T.menetelma(id); return m ? m.name : id; };
+  const ilmoita = (t) => { const d = document.createElement("div"); d.textContent = t; d.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2430;color:#fff;padding:10px 16px;border-radius:99px;z-index:99;font-weight:600"; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); };
+  if (document.referrer && /kenttalomake\.html/.test(document.referrer)) $("#takaisin").onclick = (e) => { e.preventDefault(); history.back(); };
+
+  function ehdotukset() {
+    const l = T.ehdotukset(), c = $("#ehdotukset");
+    c.innerHTML = '<h2>Opit odottavat' + (l.length ? ' <span class="badge">' + l.length + "</span>" : "") + "</h2>";
+    if (!l.length) { c.insertAdjacentHTML("beforeend", '<div class="tyhja">Ei uusia ehdotuksia. Ehdotuksia syntyy kirjauksia tehdessä.</div>'); return; }
+    l.forEach((e) => {
+      const d = document.createElement("div"); d.className = "oppi";
+      d.innerHTML = "<p>" + esc(e.selitys || e.teksti) + '</p><div class="rivi"><button class="btn btn-p btn-s" data-ok>Ota käyttöön</button><button class="btn btn-s" data-ei>Ei kiitos</button></div>';
+      d.querySelector("[data-ok]").onclick = () => { T.hyvaksy(e.id); kaikki(); ilmoita("Otettu käyttöön"); };
+      d.querySelector("[data-ei]").onclick = () => { T.hylkaa(e.id); kaikki(); };
+      c.appendChild(d);
+    });
+  }
+  const LISTAT = [
+    ["oletukset", (o) => "Täyttää valmiiksi: " + o.k + " = " + o.v + (o.m ? " · " + mn(o.m) : "")],
+    ["kysy", (o) => "Kysyy Purku-vaiheessa: " + o.k + (o.m ? " · " + mn(o.m) : "")],
+    ["alaKysy", (o) => "Piilottaa kentän: " + o.k + (o.m ? " · " + mn(o.m) : "")],
+    ["muistutukset", (o) => "Muistutus" + (o.m ? " (" + mn(o.m) + ")" : "") + ": " + o.teksti],
+    ["sanat", (o) => "Sanelu: ”" + o.sana + "” → " + o.k + " · " + mn(o.m)],
+    ["lyhenteet", (o) => "Lyhenne: ”" + o.sana + "” = ”" + o.tarkoittaa + "”"],
+    ["komennot", (o) => "Puhekomento: ”" + o.lause + "” → " + o.toiminto]
+  ];
+  function saannot(t, host) {
+    let n = 0;
+    if (t.muista) { n++; const r = document.createElement("div"); r.className = "saanto"; r.innerHTML = "<span>Muistutus: " + esc(t.muista) + '</span><button class="x" aria-label="Poista">×</button>'; r.querySelector("button").onclick = () => { t.muista = ""; T.paivitaTaito(t); kaikki(); }; host.appendChild(r); }
+    LISTAT.forEach(([k, f]) => (t[k] || []).forEach((o, i) => {
+      n++;
+      const r = document.createElement("div"); r.className = "saanto";
+      r.innerHTML = "<span>" + esc(f(o)) + '</span><button class="x" aria-label="Poista">×</button>';
+      r.querySelector("button").onclick = () => { t[k].splice(i, 1); T.paivitaTaito(t); kaikki(); };
+      host.appendChild(r);
+    }));
+    if (t.raportille) { n++; const r = document.createElement("div"); r.className = "saanto"; r.innerHTML = "<span>Raportille: " + esc(t.raportille) + '</span><button class="x" aria-label="Poista">×</button>'; r.querySelector("button").onclick = () => { t.raportille = ""; T.paivitaTaito(t); kaikki(); }; host.appendChild(r); }
+    return n;
+  }
+  function lataa(t) {
+    const kopio = Object.assign({}, t); delete kopio.paalla;
+    const b = new Blob([JSON.stringify(kopio, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = (t.nimi || "taito").replace(/[^\wåäöÅÄÖ-]+/g, "_") + ".kirjuri-taito.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  function omat() {
+    const t = T.omatOpit(), c = $("#omat");
+    c.innerHTML = '<div class="taito-ots"><h2 style="margin:0;flex:1">Omat opit</h2><label class="kytkin"><input type="checkbox"' + (t.paalla !== false ? " checked" : "") + "> Käytössä</label></div>";
+    c.querySelector("input").onchange = (e) => { t.paalla = e.target.checked; T.paivitaTaito(t); };
+    const host = document.createElement("div"); c.appendChild(host);
+    if (!saannot(t, host)) host.innerHTML = '<div class="tyhja" style="margin-top:6px">Ei vielä opittua. Hyväksytyt ehdotukset tulevat tähän.</div>';
+    else { const b = document.createElement("button"); b.className = "btn btn-s"; b.style.marginTop = "8px"; b.textContent = "Vie tiedostoksi"; b.onclick = () => lataa(t); c.appendChild(b); }
+  }
+  function taidotLista() {
+    const c = $("#taidot"), l = T.taidot().filter((t) => t.id !== T.OMAT);
+    c.innerHTML = "<h2>Taidot" + (l.length ? ' <span class="badge">' + l.length + "</span>" : "") + "</h2>";
+    if (!l.length) { c.insertAdjacentHTML("beforeend", '<div class="tyhja">Ei taitoja. Lisää taito alta: liitä, tuo tiedosto tai tee uusi.</div>'); return; }
+    l.forEach((t) => {
+      const d = document.createElement("div"); d.style.cssText = "border-top:1px solid var(--line);padding-top:10px;margin-top:10px";
+      d.innerHTML = '<div class="taito-ots"><b>' + esc(t.nimi) + '</b><label class="kytkin"><input type="checkbox"' + (t.paalla !== false ? " checked" : "") + "> Käytössä</label></div>" +
+        (t.kuvaus ? '<div class="hint" style="margin:2px 0">' + esc(t.kuvaus) + "</div>" : "") + '<div class="hint" style="margin:2px 0">Koskee: ' + esc((t.milloin.menetelmat || []).length ? t.milloin.menetelmat.map(mn).join(", ") : "kaikkia kirjauksia") + "</div>";
+      d.querySelector("input").onchange = (e) => { t.paalla = e.target.checked; T.paivitaTaito(t); };
+      const host = document.createElement("div"); d.appendChild(host); saannot(t, host);
+      const r = document.createElement("div"); r.className = "rivi"; r.style.marginTop = "8px";
+      r.innerHTML = '<button class="btn btn-s" data-v>Vie tiedostoksi</button><button class="btn btn-s" data-k>Kopioi</button><button class="btn btn-s" data-p style="color:var(--accent)">Poista taito</button>';
+      r.querySelector("[data-v]").onclick = () => lataa(t);
+      r.querySelector("[data-k]").onclick = async () => { try { await navigator.clipboard.writeText(JSON.stringify(t, null, 2)); ilmoita("Kopioitu"); } catch (e) { ilmoita("Kopiointi ei onnistunut"); } };
+      r.querySelector("[data-p]").onclick = async () => { if (await AppUI.confirm({ title: "Poistetaanko taito ”" + t.nimi + "”?", ok: "Poista", cancel: "Peruuta", danger: true })) { T.poistaTaito(t.id); kaikki(); } };
+      d.appendChild(r); c.appendChild(d);
+    });
+  }
+  /* Liitä ja tuo */
+  let tarkistettu = null;
+  function naytaTarkistus(r, host, okBtn) {
+    host.innerHTML = "";
+    if (!r.ok) { host.innerHTML = '<div class="var">' + esc(r.virhe) + "</div>"; okBtn.hidden = true; return; }
+    host.innerHTML = '<div class="kuvaus"><b>' + esc(r.taito.nimi) + "</b>" + T.kuvaa(r.taito).map((x) => "<div>" + esc(x) + "</div>").join("") + "</div>" + (r.varoitukset.length ? '<div class="var">' + r.varoitukset.map((x) => "<div>⚠ " + esc(x) + "</div>").join("") + "</div>" : "");
+    okBtn.hidden = false; tarkistettu = r.taito;
+  }
+  function otaKayttoon(t) {
+    const l = T.taidot(); const i = l.findIndex((x) => x.id === t.id);
+    if (i >= 0) { t.versiot = (l[i].versiot || []).concat([{ aika: new Date().toISOString(), taito: Object.assign({}, l[i], { versiot: undefined }) }]).slice(-5); l[i] = t; } else l.push(t);
+    T.tallennaTaidot(l); kaikki(); ilmoita("Taito ”" + t.nimi + "” käytössä");
+  }
+  $("#liitaTark").onclick = () => naytaTarkistus(T.tarkista($("#liita").value), $("#liitaTulos"), $("#liitaOk"));
+  $("#liitaOk").onclick = () => { if (tarkistettu) { otaKayttoon(tarkistettu); $("#liita").value = ""; $("#liitaTulos").innerHTML = ""; $("#liitaOk").hidden = true; } };
+  $("#tuo").onchange = async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    const r = T.tarkista(await f.text());
+    if (!r.ok) { AppUI.confirm({ title: "Taitoa ei voitu tuoda", text: r.virhe, ok: "OK", cancel: "Sulje" }); return; }
+    const ok = await AppUI.confirm({ title: "Otetaanko käyttöön ”" + r.taito.nimi + "”?", text: T.kuvaa(r.taito).join("\n") + (r.varoitukset.length ? "\n\n⚠ " + r.varoitukset.join("\n⚠ ") : ""), ok: "Ota käyttöön", cancel: "Peruuta" });
+    if (ok) otaKayttoon(r.taito);
+  };
+  /* Uusi taito -lomake */
+  const valitutMen = () => [...document.querySelectorAll("#uMen input:checked")].map((i) => i.value);
+  function kenttaValinnat() {
+    const mm = valitutMen().length ? valitutMen().map(T.menetelma).filter(Boolean) : T.menetelmat();
+    return mm.flatMap((m) => (m.fields || []).filter((f) => f.type !== "table").map((f) => ({ arvo: m.id + "|" + f.id, nimi: m.name + ": " + String(f.label).replace(/\s*\([^)]*\)\s*$/, ""), m, f })));
+  }
+  function kenttaRivi(host, arvollinen) {
+    const r = document.createElement("div"); r.className = "lomrivi"; if (!arvollinen) r.style.gridTemplateColumns = "1fr 36px";
+    const sel = document.createElement("select"); sel.innerHTML = kenttaValinnat().map((x) => '<option value="' + esc(x.arvo) + '">' + esc(x.nimi) + "</option>").join("");
+    r.appendChild(sel);
+    if (arvollinen) {
+      const arvo = document.createElement("span"); r.appendChild(arvo);
+      const paiv = () => { const x = kenttaValinnat().find((k) => k.arvo === sel.value); arvo.innerHTML = x && x.f.options && x.f.options.length ? "<select>" + x.f.options.map((o) => '<option value="' + esc(o) + '">' + esc(o) + "</option>").join("") + "</select>" : '<input type="text" placeholder="Arvo">'; };
+      sel.onchange = paiv; paiv();
+    }
+    const x = document.createElement("button"); x.className = "x"; x.textContent = "×"; x.onclick = () => r.remove(); r.appendChild(x);
+    host.appendChild(r);
+  }
+  function pariRivi(host, a, b, toiminnot) {
+    const r = document.createElement("div"); r.className = "lomrivi";
+    r.innerHTML = '<input type="text" placeholder="' + a + '">' + (toiminnot ? "<select>" + toiminnot.map((t) => '<option value="' + t + '">' + t + "</option>").join("") + "</select>" : '<input type="text" placeholder="' + b + '">') + '<button class="x">×</button>';
+    r.querySelector(".x").onclick = () => r.remove(); host.appendChild(r);
+  }
+  function lomake() {
+    $("#uMen").innerHTML = T.menetelmat().map((m) => '<label><input type="checkbox" value="' + esc(m.id) + '"> ' + esc(m.name) + "</label>").join("") || '<div class="tyhja">Avaa kerran kohde Kenttälomakkeessa, niin menetelmät näkyvät tässä.</div>';
+    $("#uOletLisaa").onclick = () => kenttaRivi($("#uOlet"), true);
+    $("#uKysyLisaa").onclick = () => kenttaRivi($("#uKysy"), false);
+    $("#uPiilLisaa").onclick = () => kenttaRivi($("#uPiil"), false);
+    $("#uLyhLisaa").onclick = () => pariRivi($("#uLyh"), "Sana, esim. kh", "Tarkoittaa, esim. kylpyhuone");
+    $("#uKomLisaa").onclick = () => pariRivi($("#uKom"), "Lause, esim. piste valmis", "", T.TOIMINNOT);
+    $("#uTallenna").onclick = () => {
+      const nimi = $("#uNimi").value.trim(); if (!nimi) { ilmoita("Anna taidolle nimi"); $("#uNimi").focus(); return; }
+      const kentta = (r) => { const [mid, fid] = r.querySelector("select").value.split("|"); const m = T.menetelma(mid), f = m && m.fields.find((x) => x.id === fid); return { m: mid, k: f ? String(f.label).replace(/\s*\([^)]*\)\s*$/, "") : fid }; };
+      const t = {
+        format: "kirjuri-taito", versio: 1, id: "taito-" + Date.now().toString(36), nimi, kuvaus: $("#uKuvaus").value.trim(), milloin: { menetelmat: valitutMen() },
+        oletukset: [...document.querySelectorAll("#uOlet .lomrivi")].map((r) => { const k = kentta(r), v = r.querySelectorAll("select,input")[1]; return Object.assign(k, { v: v ? v.value.trim() : "" }); }).filter((o) => o.v),
+        kysy: [...document.querySelectorAll("#uKysy .lomrivi")].map(kentta), alaKysy: [...document.querySelectorAll("#uPiil .lomrivi")].map(kentta),
+        muista: $("#uMuista").value.trim(), muistutukset: [], sanat: [],
+        lyhenteet: [...document.querySelectorAll("#uLyh .lomrivi")].map((r) => { const i = r.querySelectorAll("input"); return { sana: i[0].value.trim(), tarkoittaa: i[1].value.trim() }; }).filter((o) => o.sana && o.tarkoittaa),
+        komennot: [...document.querySelectorAll("#uKom .lomrivi")].map((r) => ({ lause: r.querySelector("input").value.trim(), toiminto: r.querySelector("select").value })).filter((o) => o.lause),
+        raportille: $("#uRap").value.trim(), paalla: true
+      };
+      const r = T.tarkista(t);
+      if (!r.ok) { ilmoita(r.virhe); return; }
+      otaKayttoon(r.taito);
+      ["#uNimi", "#uKuvaus", "#uMuista", "#uRap"].forEach((s) => { $(s).value = ""; });
+      ["#uOlet", "#uKysy", "#uPiil", "#uLyh", "#uKom"].forEach((s) => { $(s).innerHTML = ""; });
+      document.querySelectorAll("#uMen input").forEach((i) => { i.checked = false; });
+      $("#uusiD").open = false;
+    };
+  }
+  function kaikki() { ehdotukset(); omat(); taidotLista(); $("#yht").textContent = T.yhteenveto(); }
+  $("#kopioiYht").onclick = async () => { try { await navigator.clipboard.writeText(T.yhteenveto()); ilmoita("Yhteenveto kopioitu"); } catch (e) { ilmoita("Kopiointi ei onnistunut"); } };
+  lomake(); kaikki();
+})();
+</script>
+</body>
+</html>
