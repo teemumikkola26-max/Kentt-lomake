@@ -33,13 +33,13 @@
         return nuoli + '<button type="button" class="kl-lk" data-lk="' + p.id + '" style="left:' + (p.x * 100) + "%;top:" + (p.y * 100) + '%">LK' + p.nro + "</button>";
       }).join("");
       const host = c.querySelector(".kl-pk-host");
-      KLNakymat.piirraPohja(host, { sivu, pinnit: false, lisa, lk: (id) => muokkaa(lp.pisteet.find((p) => p.id === id)), klik: (p) => {
+      KLNakymat.piirraPohja(host, { sivu, pinnit: false, lisa, zoom: "lampo", lk: (id) => muokkaa(lp.pisteet.find((p) => p.id === id)), klik: (p) => {
         if (odottaaSuuntaa) {
           const q = odottaaSuuntaa; const kerroin = host.querySelector("canvas") ? host.querySelector("canvas").clientHeight / host.querySelector("canvas").clientWidth : 1;
           q.suunta = ((Math.atan2((p.y - q.y) * kerroin, p.x - q.x) * 180 / Math.PI) + 90 + 360) % 360;
           odottaaSuuntaa = null; scheduleAutosave(); render(); return;
         }
-        const n = { id: T().uid("lk"), nro: seur, sivu: p.sivu, x: p.x, y: p.y, suunta: null, tilaId: p.tila ? p.tila.id : null, kamera: "", huomio: "" };
+        const n = { id: T().uid("lk"), nro: seur, sivu: p.sivu, x: p.x, y: p.y, suunta: null, tilaId: p.tila ? p.tila.id : null, kamera: seuraavaKuva(), huomio: "" };
         lp.pisteet.push(n); odottaaSuuntaa = n; scheduleAutosave(); render();
       } }).then((res) => {
         if (res && res.numPages > 1) {
@@ -51,7 +51,7 @@
       const oh = c.querySelector("[data-ohita]"); if (oh) oh.onclick = () => { odottaaSuuntaa = null; render(); };
     } else {
       const b = el('<button type="button" class="btn btn-outline btn-block" style="margin-bottom:12px">＋ LK' + seur + " (ilman pohjakuvaa)</button>");
-      b.onclick = () => { lp.pisteet.push({ id: T().uid("lk"), nro: seur, sivu: null, x: null, y: null, suunta: null, tilaId: null, kamera: "", huomio: "" }); scheduleAutosave(); render(); };
+      b.onclick = () => { lp.pisteet.push({ id: T().uid("lk"), nro: seur, sivu: null, x: null, y: null, suunta: null, tilaId: null, kamera: seuraavaKuva(), huomio: "" }); scheduleAutosave(); render(); };
       app.appendChild(b);
     }
     if (lp.pisteet.length) {
@@ -64,6 +64,15 @@
       });
       app.appendChild(l);
     }
+  }
+  /* Lämpökameran kuvan numero juoksee edellisestä (IR_0100 → IR_0101), Kirjurin K3.16 */
+  function seuraavaKuva() {
+    const lp = T().d().lampo;
+    for (let i = lp.pisteet.length - 1; i >= 0; i--) {
+      const m = String(lp.pisteet[i].kamera || "").match(/^(.*?)(\d+)(\D*)$/);
+      if (m) { const nro = String(+m[2] + 1).padStart(m[2].length, "0"); return m[1] + nro + m[3]; }
+    }
+    return "";
   }
   function muokkaa(p) {
     if (!p) return;

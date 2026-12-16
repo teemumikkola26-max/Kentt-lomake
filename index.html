@@ -15,6 +15,8 @@
 <script src="ui-kit.js"></script>
 <script src="lomakepohjat-oletus.js"></script>
 <script src="kuntoarvio-talo2000_def.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script src="kl-palautus.js"></script>
 <title>Kenttälomakkeet</title>
 <style>
   :root{
@@ -145,6 +147,9 @@
       <h2>Kenttälomake</h2>
       <label class="setting-row"><input type="checkbox" id="chkAskSave"> Kysy tallennuspaikka ladattaessa (raportointipaketti, pohjakuva, kuvat)</label>
       <label class="setting-row"><input type="checkbox" id="chkDeviceSave"> Tallenna kamerakuvat myös laitteen kuviin</label>
+      <button type="button" class="dc-btn dc-btn-block" id="btnPalautaKohde" style="margin-top:8px;">↩ Palauta kohde raportointipaketista</button>
+      <input type="file" id="palautaKohdeFile" accept=".zip,application/zip" style="display:none;">
+      <p class="hint">Raportointipaketti on myös kohteen varmuuskopio. Palautus tekee kohteesta uuden kopion tähän puhelimeen kuvineen, pohjakuvineen ja muistiinpanoineen.</p>
 
       <h2>Muut lomakkeet</h2>
       <div id="formList"></div>
@@ -670,7 +675,7 @@ backupFileInput.addEventListener("change", async () => {
 });
 
 renderForms();
-document.getElementById("footerNote").textContent = "PBM · Kenttälomakkeet · versio 2.0";
+document.getElementById("footerNote").textContent = "PBM · Kenttälomakkeet · versio 2.3";
 document.getElementById("btnUusiKohde").addEventListener("click", () => { window.location.href = "kenttalomake.html"; });
 (function asetukset(){
   const ASK = "kenttalomake_ask_save_location_v1", DEV = "kenttalomake_save_camera_to_device";

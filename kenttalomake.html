@@ -37,6 +37,8 @@
 <script src="kl-kamera.js"></script>
 <script src="kl-lampo.js"></script>
 <script src="kl-vienti.js"></script>
+<script src="kl-zoom.js"></script>
+<script src="kl-varmistus.js"></script>
 
 <title>Kenttälomake</title>
 
@@ -4984,16 +4986,10 @@ function _renderView(){
       renderMethodsManageCard()
     );
 
-    app.appendChild(
-      renderOsiotCard()
-    );
-
+    /* K6.3: osiot ja oletusmenetelmien palautus poistettu (kirjauksessa ei ole osiota) */
     footer.innerHTML=
       '<button class="btn btn-primary btn-block" id="btnAddNewMethod">'+
       '+ Uusi menetelmä'+
-      '</button>'+
-      '<button class="btn btn-ghost btn-block" id="btnResetMethods" style="margin-top:6px;">'+
-      'Palauta oletusmenetelmät'+
       '</button>';
 
     document
@@ -5010,25 +5006,6 @@ function _renderView(){
         render();
       };
 
-    document
-      .getElementById("btnResetMethods")
-      .onclick=async ()=>{
-        if(
-          await window.AppUI.confirm({
-            title:"Palautetaanko oletusmenetelmät?",
-            text:"Kaikki omat ja muokatut menetelmät korvataan sovelluksen alkuperäisillä menetelmillä. "+
-              "Jo tehtyjä kirjauksia tämä ei poista, mutta jos poistettu menetelmä oli niiden pohjana, "+
-              "niitä ei voi enää avata muokattavaksi.",
-            ok:"Palauta oletukset",cancel:"Peruuta",danger:true
-          })
-        ){
-          const oldGuides=[].concat(...METHODS.map(methodGuides));
-          METHODS=cloneMethods(DEFAULT_METHODS);
-          await persistMethods();
-          oldGuides.forEach(deleteGuideFile);
-          render();
-        }
-      };
   }
 
 
@@ -7731,16 +7708,6 @@ function renderMethodEditCard(){
       <label>Lyhyt nimi (näkyy menetelmävalinnassa)</label>
       <input type="text" id="me_short" value="${escapeAttribute(editingMethod.short||"")}" placeholder="esim. Pintakosteus">
 
-      <label for="me_osio">Oletusosio</label>
-      <select id="me_osio">
-        <option value="">Ei oletusta – tutkija valitsee</option>
-        ${OSIOT.concat(editingMethod.defaultOsio && OSIOT.indexOf(editingMethod.defaultOsio)<0?[editingMethod.defaultOsio]:[])
-          .map(o=>`<option value="${escapeAttribute(o)}" ${editingMethod.defaultOsio===o?"selected":""}>${escapeHtml(o)}</option>`).join("")}
-      </select>
-      <div class="hint">
-        Valmiiksi valittu osio uudessa kirjauksessa. Tutkija voi vaihtaa sen.
-        ${OSIOT.length?"":"Osiolista on vielä tyhjä: lisää osiot Menetelmät-sivun Osiot-kortissa."}
-      </div>
     </div>
   `);
 

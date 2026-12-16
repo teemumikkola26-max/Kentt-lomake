@@ -27,9 +27,9 @@ async def main():
             await pg.evaluate("view='project';render()"); await pg.wait_for_timeout(300)
         # suurenna
         await pg.click("text=Suurenna"); await pg.wait_for_timeout(1200); await shot(pg,"52_iso")
-        await pg.click(".kl-iso-ala button >> nth=1"); await pg.wait_for_timeout(500)
+        await pg.click(".kl-iso .kl-zctl [data-z=in]"); await pg.wait_for_timeout(900); await shot(pg,"52b_iso_zoom")
         c=pg.locator(".kl-iso canvas"); bb=await c.bounding_box(); print("iso",bb)
-        await pg.mouse.click(bb["x"]+60, bb["y"]+60); await pg.wait_for_timeout(800); print("iso tap→",await pg.evaluate("view"))
+        await pg.mouse.click(195, 420); await pg.wait_for_timeout(800); print("iso tap→",await pg.evaluate("[view, document.querySelectorAll('.kl-iso').length]"))
         await pg.evaluate("view='project';render()"); await pg.wait_for_timeout(300)
         # piirrä ja merkitse
         await pg.click("text=Piirrä ja merkitse"); await pg.wait_for_timeout(1500); await shot(pg,"53_piirra"); 

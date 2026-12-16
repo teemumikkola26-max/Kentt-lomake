@@ -34,7 +34,7 @@ async def main():
         ta=pg.locator(".klc-teksti textarea")
         await ta.fill("Porareikä 1 lattiassa 30 mm syvyydellä RH 78 % lämpötila 21,5 astetta"); await ta.press("Enter"); await pg.wait_for_timeout(800)
         await shot(pg,"24_kamera_teksti",False)
-        await pg.click("[data-c=valmis]"); await pg.wait_for_timeout(1500); await shot(pg,"25_lomake")
+        await pg.click("[data-c=valmis]"); await pg.wait_for_timeout(3500); await shot(pg,"25_lomake"); print("pikkukuvat",await pg.evaluate("[...document.querySelectorAll('.kl-kuva img')].map(i=>[i.complete,i.naturalWidth])"))
         print("entry",await pg.evaluate("JSON.stringify({m:editingEntry&&editingEntry.methodId,v:editingEntry&&editingEntry.values,p:editingEntry&&editingEntry.photos.length})"))
         await pg.click("#btnSaveEntry"); await pg.wait_for_timeout(1200)
         if await pg.locator("text=Tallenna silti").count(): await pg.click("text=Tallenna silti"); await pg.wait_for_timeout(1000)

@@ -21,8 +21,9 @@
   function kentat(e, m) {
     const v = e.values || {}, vis = computeFieldVisibility(m.fields, v);
     const tiedot = [], mittaukset = [], taulut = [];
+    const tilaK = new Set(T().tilaKentat(m).map((f) => f.id));   // tila on jo sijainnissa
     m.fields.forEach((f) => {
-      if (vis[f.id] === false) return;
+      if (vis[f.id] === false || tilaK.has(f.id)) return;
       const x = v[f.id];
       if (f.type === "table") {
         const rows = Array.isArray(x) ? x : [];
@@ -110,12 +111,13 @@
   }
   const LUE_MINUT =
     "KENTTÄHAVAINNOT – OHJE AINEISTON KÄYTTÖÖN\n==========================================\n\n" +
-    "Aineisto on koottu kentällä PBM Kenttälomakkeella (versio 2.0, Kirjurin pakettimuoto). Tiedostot:\n" +
+    "Aineisto on koottu kentällä PBM Kenttälomakkeella (versio 2.3, Kirjurin pakettimuoto). Tiedostot:\n" +
     "  havainnot.md     havainnot luettavassa muodossa\n" +
     "  havainnot.json   samat tiedot jäsenneltynä\n" +
     "  kuvat/           kirjausten kuvat, nimetty kirjauksen tunnuksella (H01_1.jpg)\n" +
     "  yleiskuvat/      kuvat ilman kirjausta (YK01.jpg)\n" +
-    "  pohjapiirrokset/ pohjakuvan sivut kirjausten kohtamerkinnöin (numero = kirjauksen numero)\n\n" +
+    "  pohjapiirrokset/ pohjakuvan sivut kirjausten kohtamerkinnöin (numero = kirjauksen numero)\n" +
+    "  kenttalomake/    varmuuskopio kohteen palauttamiseen Kenttälomakkeeseen; ei raportin aineistoa\n\n" +
     "OHJE RAPORTIN LAATIJALLE\n\n" +
     "1. Mittausarvoina käytetään kirjattuja arvoja (mittaustulokset, mittaustaulukot). Kuvista saa\n" +
     "   täydentää tutkijan kirjauksia vain ehdotuksina, jotka tutkija tarkistaa.\n" +
@@ -133,6 +135,28 @@
     "10. Lämpökuvauksen LK-merkinnät kertovat kuvauspaikan ja -suunnan; lämpökuvat ovat lämpökamerassa.\n" +
     "11. Johtopäätökset ja korjaussuositukset tarkistaa ja hyväksyy raportin allekirjoittava tutkija.\n";
 
+  /* Varmuuskopio: kohteen koko tila, josta kohteen voi palauttaa aloitussivulla
+     (Asetukset ja ylläpito → Palauta kohde raportointipaketista). Kuvat viitataan
+     paketin kuvat/- ja yleiskuvat/-tiedostoihin. Ei henkilötietoja (yhteyshenkilö pois). */
+  async function varmuuskopio(zip, kuvaPolut, ykPolut) {
+    const kl = Object.assign({}, project.kl || {});
+    kl.yleiskuvat = (kl.yleiskuvat || []).filter((y) => ykPolut[y.id]).map((y) => ({ id: y.id, tilaId: y.tilaId || null, aika: y.aika || null, tiedosto: ykPolut[y.id] }));
+    delete kl.muokkaus;
+    const pr = Object.assign({}, project, { kl: undefined, yhteyshenkilo: "" });
+    delete pr.kl;
+    const kopio = {
+      muoto: "kenttalomake-kohde", versio: 1, viety: new Date().toISOString(),
+      project: pr, kl, studyPlan, planMarkup,
+      entries: entries.map((e) => ({ id: e.id, author: e.author || "", methodId: e.methodId, values: e.values || {}, marker: e.marker || null,
+        photos: (e.photos || []).filter((p) => kuvaPolut[p.id]).map((p) => ({ id: p.id, caption: p.caption || "", tiedosto: kuvaPolut[p.id] })) })),
+      pohjakuva: floorPlanBlob ? "kenttalomake/pohjakuva.pdf" : null,
+      tutkimussuunnitelma: researchPlanBlob ? { tiedosto: "kenttalomake/tutkimussuunnitelma.pdf", nimi: researchPlanName || "tutkimussuunnitelma.pdf" } : null
+    };
+    if (floorPlanBlob) zip.file("kenttalomake/pohjakuva.pdf", floorPlanBlob);
+    if (researchPlanBlob) zip.file("kenttalomake/tutkimussuunnitelma.pdf", researchPlanBlob);
+    zip.file("kenttalomake/kohde.json", JSON.stringify(kopio));
+  }
+
   async function vie() {
     const k = T().d();
     if (!window.JSZip) { toast("Pakkausohjelma puuttuu"); return; }
@@ -140,21 +164,21 @@
     toast("Kootaan raportointipakettia…");
     try {
       const zip = new JSZip();
-      const havainnot = [];
+      const havainnot = [], kuvaPolut = {}, ykPolut = {};
       for (let i = 0; i < entries.length; i++) {
         const e = entries[i], m = T().menetelma(e.methodId) || { name: "Poistettu menetelmä", fields: [] };
         const kuvat = [];
         for (let j = 0; j < (e.photos || []).length; j++) {
           const p = e.photos[j]; if (!(p.blob instanceof Blob)) continue;
           const polku = "kuvat/" + N(i) + "_" + (j + 1) + "." + ext(p.blob.type);
-          zip.file(polku, p.blob); kuvat.push(polku);
+          zip.file(polku, p.blob); kuvat.push(polku); kuvaPolut[p.id] = polku;
         }
         const kk = kentat(e, m), t = T().tila(e.values.__tila), it = entryPlanItem(e);
         const tk = T().tunnusKentta(m), tekstiKentta = T().tekstikentta(m), tekstiNimi = nimiJaYks((m.fields.find((f) => f.id === tekstiKentta) || {}).label)[0];
         havainnot.push({
           tunnus: N(i), mittauspisteen_tunnus: tk && e.values[tk.id] ? String(e.values[tk.id]) : null,
           menetelma: m.name,
-          sijainti: { kerros: e.marker && k.kerrokset.length > 1 ? KLNakymat.sivunNimi(e.marker.page || 1) : (t && t.kerros) || null, tila: t ? T().tilaNimi(t) : null, rakenneosa: e.values.__rakenne || null,
+          sijainti: { kerros: e.marker && k.kerrokset.length > 1 ? KLNakymat.sivunNimi(e.marker.page || 1) : (t && t.kerros) || null, tila: t ? T().tilaNimi(t) : null, rakenneosa: T().rakenne(e) || null,
             pohjapiirros: e.marker ? { sivu: e.marker.page || 1, x_pros: Math.round(e.marker.x * 1000) / 10, y_pros: Math.round(e.marker.y * 1000) / 10 } : null },
           suunnitelman_kohta: it ? it.text : null,
           havainto_sanelu: String(e.values[tekstiKentta] || "").trim(),
@@ -162,7 +186,7 @@
           mittaustulokset: kk.mittaukset, mittaustaulukot: kk.taulut,
           lisahuomiot: tekstiKentta !== "huomiot" ? String(e.values.huomiot || "").trim() : "",
           tunnistettu_sanelusta: Object.keys(e.values.__auto || {}).filter((x) => e.values.__auto[x] === "sanelu").map((x) => { if (x === "tila") return "tila"; if (x === "rakenne") return "tutkittu rakenne"; const f = m.fields.find((ff) => ff.id === x.slice(2)); return f ? nimiJaYks(f.label)[0] : x; }),
-          puuttuvat: findMissingRequired(e, m).map((f) => nimiJaYks(f.label)[0].toLowerCase()).concat(!t && !e.marker ? ["tila"] : []),
+          puuttuvat: (T().synkTila(e), findMissingRequired(e, m)).filter((f) => !T().tilaKentat(m).some((x) => x.id === f.id)).map((f) => nimiJaYks(f.label)[0].toLowerCase()).concat(!t && !e.marker ? ["tila"] : []),
           kuvat, tekija: e.author || null
         });
       }
@@ -170,7 +194,7 @@
       k.yleiskuvat.forEach((y, i) => {
         if (!(y.blob instanceof Blob)) return;
         const tu = "YK" + String(i + 1).padStart(2, "0"), p = "yleiskuvat/" + tu + "." + ext(y.blob.type);
-        zip.file(p, y.blob);
+        zip.file(p, y.blob); ykPolut[y.id] = p;
         const t = T().tila(y.tilaId);
         yk.push({ tunnus: tu, tiedosto: p, tila: t ? T().tilaNimi(t) : null });
       });
@@ -178,7 +202,7 @@
       try { pohjat = await pohjapiirrokset(zip); } catch (err) { console.warn("Pohjapiirrokset", err); }
       const lp = k.lampo;
       const j = {
-        muoto: FORMAT, viety: new Date().toISOString(), sovellus: "PBM Kenttälomake 2.0",
+        muoto: FORMAT, viety: new Date().toISOString(), sovellus: "PBM Kenttälomake 2.3",
         kohde: { nimi: project.nimi || "", osoite: project.osoite || "", tilaaja: project.tilaaja || null, projektinumero: project.projektinumero || "", tutkija: project.tutkija || "", tutkimuspaiva: project.pvm || "",
           kirjaajat: Array.from(new Set(entries.map((e) => e.author).filter(Boolean))) },
         raportti: T().raporttiNimi(k.raportti) || null,
@@ -196,6 +220,7 @@
         muistiinpanot: k.muistio.length ? k.muistio.map((n) => ({ teksti: n.teksti, lahde: n.kuultu ? "tilaaja kertoi" : "tutkija", tila: T().tila(n.tilaId) ? T().tilaNimi(T().tila(n.tilaId)) : null, aika: n.aika })) : null,
         avoimet_puutteet: havainnot.filter((h) => h.puuttuvat.length).map((h) => h.tunnus + ": " + h.puuttuvat.join(", "))
       };
+      await varmuuskopio(zip, kuvaPolut, ykPolut);
       zip.file("havainnot.json", JSON.stringify(j, null, 2));
       zip.file("havainnot.md", rakennaMd(j));
       zip.file("LUE_MINUT.txt", LUE_MINUT);
@@ -203,6 +228,7 @@
       const nimi = [safe(project.nimi) || "kohde", project.pvm || new Date().toISOString().slice(0, 10)].join("_") + ".zip";
       if (typeof saveFileAs === "function") await saveFileAs(blob, nimi, "raportointipaketti"); else downloadBlob(blob, nimi);
       k.viety = Date.now();
+      if (window.KLVarmistus) KLVarmistus.merkitseViety();
       await autosave(true);
       toast("Raportointipaketti tallennettu: " + nimi);
       return { nimi, blob, json: j };

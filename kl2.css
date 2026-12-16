@@ -19,6 +19,7 @@
 .kl-alapalkki .btn{min-height:52px}
 /* ---------- Pohjakuva ---------- */
 .kl-pk h2{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kl-pk-napit{display:flex;gap:6px}
 .kl-sivut{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .kl-sivut:empty{display:none}
 .kl-sivu{border:1px solid var(--line);background:var(--card,#fff);border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink)}
@@ -47,6 +48,9 @@
 .kl-iso-top button{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:18px;cursor:pointer}
 .kl-iso-alue{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px}
 .kl-iso-host .klp{max-width:none}
+.kl-iso-ohje{color:#cfd5dc;font-size:13px;text-align:center;padding:8px 12px calc(12px + env(safe-area-inset-bottom))}
+.kl-iso-alue{display:flex;align-items:center;justify-content:center;overflow:hidden}
+.kl-iso-host{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
 .kl-iso-ala{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));color:#fff}
 .kl-iso-ala button{width:52px;height:52px;border-radius:50%;border:0;background:#fff;color:#1c2430;font-size:24px;font-weight:700;cursor:pointer}
 .kl-iso-ala span{min-width:48px;text-align:center;font-weight:700}
@@ -155,3 +159,20 @@ body.klc-auki .toast{top:auto;bottom:calc(196px + env(safe-area-inset-bottom))}
 .klc-th i{position:absolute;right:-6px;top:-6px;min-width:20px;height:20px;border-radius:99px;background:#fff;color:#C8102E;font-style:normal;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px}
 .klc-th i:empty{display:none}
 .klc-valmis{padding:0 16px 0 6px}
+
+/* ---------- Pohjakuvan zoomaus (kl-zoom.js, Kirjurin K3.5) ---------- */
+.kl-zoom{position:relative;overflow:hidden;touch-action:pan-x pan-y;overscroll-behavior:contain;border-radius:6px;max-width:100%}
+.kl-zoom.kl-zoomattu{touch-action:none}
+.kl-zinner{transform-origin:0 0}
+.kl-zoom .klp{border-radius:6px}
+.kl-zoom .klp-tila{transform:translate(-50%,-50%) scale(calc(1 / var(--z, 1)))}
+.kl-zoom .klp-pin,.kl-zoom .kl-lk{transform:translate(-50%,-50%) scale(calc(1 / var(--z, 1)))}
+.kl-zoom .kl-lk-nuoli{width:calc(44px / var(--z, 1));height:calc(3px / var(--z, 1))}
+.kl-zctl{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:5px;z-index:3;pointer-events:none}
+.kl-zctl button{pointer-events:auto;width:38px;height:38px;border-radius:9px;border:1px solid var(--line-strong,#b8b3a3);background:rgba(255,255,255,.94);color:var(--ink,#1c1f1a);font-size:21px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.kl-zctl button[hidden]{display:none}
+.kl-iso .kl-zoom{border-radius:0}
+.kl-iso .kl-zctl{top:8px;right:8px}
+/* Kumoa viimeisin kuva (6 s) */
+.klc-kumoa{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(176px + env(safe-area-inset-bottom));z-index:4;border:0;border-radius:99px;background:rgba(255,255,255,.95);color:#1c1f1a;font:inherit;font-size:15px;font-weight:700;padding:9px 16px;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
+.klc-kumoa[hidden]{display:none}

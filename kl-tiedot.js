@@ -13,7 +13,7 @@
      muistio, yleiskuvat, lampo   muistiinpanot, yleiskuvat, LK-merkinnät
      viety                        raportointipaketin vientiaika
    Kirjauksen lisäarvot (entry.values):
-     __tila (tilan id), __rakenne (tutkittu rakenne), __auto (sanelusta täytetyt)
+     __tila (tilan id), __rakenne (vanha: tutkittu rakenne, ennen versiota 2.3), __auto (sanelusta täytetyt)
    ========================================================================= */
 (function () {
   "use strict";
@@ -117,13 +117,23 @@
   /* ---------- Kirjauksen tunnus, tila ja tarkennus ---------- */
   function tunnusKentta(m) { return m ? (m.fields || []).find((f) => f.type !== "table" && f.type !== "textarea" && (/^(tunnus|nro|numero|piste|purkki)$/i.test(f.id) || /tunnus|numero\b|nro\b/i.test(f.label || ""))) : null; }
   function tunnus(e) { const f = tunnusKentta(menetelma(e.methodId)); const v = f && e.values ? e.values[f.id] : ""; return v ? String(v).trim() : ""; }
+  /* Tutkittu rakenne on menetelmän oma kenttä, jos ylläpitäjä on lisännyt sellaisen
+     (esim. "Tutkittu rakenne" tai "Rakenneosa"). Vanhoissa kirjauksissa arvo voi olla __rakenne. */
+  const RAKENNE_KENTTA = /^(tutkittu rakenne|tutkittava rakenne|rakenneosa|rakenne|rakennusosa)$/i;
+  function rakenneKentta(m) { return m ? (m.fields || []).find((f) => f.type !== "table" && (RAKENNE_KENTTA.test(String(f.label || "").replace(/\s*\(.*\)\s*$/, "").trim()) || RAKENNE_KENTTA.test(f.id))) : null; }
+  function rakenne(e) { const v = e.values || {}, f = rakenneKentta(menetelma(e.methodId)); return (f && v[f.id] ? String(v[f.id]).trim() : "") || v.__rakenne || ""; }
+  /* Menetelmän oma tilakenttä (esim. "Tilatunnus") täytetään Sijainti-kortin tilasta, eikä sitä näytetä lomakkeella kahteen kertaan */
+  const TILA_KENTTA = /^(tila|tilatunnus|tilan tunnus|huone|huonetunnus|tila \/ huone|huone \/ tila)$/i;
+  function tilaKentat(m) { return m ? (m.fields || []).filter((f) => f.type !== "table" && f.type !== "select" && (TILA_KENTTA.test(String(f.label || "").replace(/\s*\(.*\)\s*$/, "").trim()) || TILA_KENTTA.test(f.id))) : []; }
+  function synkTila(e) {
+    const v = e.values || (e.values = {}), t = tila(v.__tila);
+    tilaKentat(menetelma(e.methodId)).forEach((f) => { if (t) v[f.id] = tilaNimi(t); });
+  }
   function tarkennus(e) {
-    const v = e.values || {}, m = menetelma(e.methodId);
+    const v = e.values || {};
     if (e.methodId === "nayte") return [v.tyyppi, v.materiaali].filter(Boolean).join(", ");
-    if (e.methodId === "avaus") return v.__rakenne || "";
-    if (e.methodId === "muu") return v.nimi || "";
-    void m;
-    return v.__rakenne || "";
+    if (e.methodId === "muu") return v.nimi || rakenne(e);
+    return rakenne(e);
   }
   function otsikko(e) {
     const m = menetelma(e.methodId), t = tila((e.values || {}).__tila);
@@ -196,10 +206,6 @@
     if (!v.__tila || v.__auto.tila) {
       const t = tilaTekstiin(teksti) || uusiTilaTekstista(uusiTeksti || teksti);
       if (t && t.id !== v.__tila) { v.__tila = t.id; v.__auto.tila = "sanelu"; tunnistettu.push(tilaNimi(t)); }
-    }
-    if (!v.__rakenne || v.__auto.rakenne) {
-      const r = rakenneTekstiin(uusiTeksti || teksti);
-      if (r && r !== v.__rakenne) { v.__rakenne = r; v.__auto.rakenne = "sanelu"; tunnistettu.push(r); }
     }
     // Kentät Kirjurin kenttätäytöllä (avainsanat ja yksiköt kentän nimestä)
     if (window.FieldFill && m) {
@@ -371,6 +377,6 @@
   }
 
   window.KLT = { d, uid, norm, RAPORTIT, raporttiNimi, tunnistaRaportti, taydennaMenetelmat, menetelma, menetelmaPaketista, sanasto,
-    tila, tilaNimi, tilaKohdassa, tilaTekstista, tilaTekstiin, rakenneTekstiin, sisalla, tunnus, tunnusKentta, tarkennus, otsikko,
+    tila, tilaNimi, tilaKohdassa, tilaTekstista, tilaTekstiin, rakenneTekstiin, sisalla, tunnus, tunnusKentta, tarkennus, otsikko, rakenne, rakenneKentta, tilaKentat, synkTila,
     tulkitse, tekstikentta, tuoPaketti, otaKayttoon, RAKENNEOSAT: ["Ulkoseinä", "Väliseinä", "Alapohja / lattia", "Yläpohja / katto", "Välipohja", "Ikkuna / ovi", "Märkätila", "Liittymä", "IV / tekniikka", "Muu"] };
 })();

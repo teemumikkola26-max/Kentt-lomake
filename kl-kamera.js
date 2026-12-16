@@ -110,6 +110,7 @@
           '<button type="button" class="klc-mic" data-mic aria-label="Sanele: pidä pohjassa tai napauta"><span class="i">🎤</span><span data-ml>Sanele</span></button></div>' +
           '<button type="button" class="klc-shot" data-c="shot" aria-label="Ota kuva"><span></span></button>' +
           '<button type="button" class="klc-valmis" data-c="valmis"><span class="klc-th" data-th><i data-n></i></span><span>Valmis</span></button></div>' +
+        '<button type="button" class="klc-kumoa" data-c="kumoa" hidden>↶ Kumoa kuva</button>' +
         '<div class="klc-virhe" data-virhe hidden></div></div>';
     const root = app.querySelector(".klc"), video = root.querySelector("video"), $ = (s) => root.querySelector(s);
     const paivita = () => {
@@ -169,13 +170,15 @@
       if (yk) {
         const id = T().uid("yk");
         k.yleiskuvat.push({ id, blob: blob, tilaId: ykSij.tilaId || null, aika: new Date().toISOString() });
-        n++; viimeisin = URL.createObjectURL(blob); paivita(); scheduleAutosave();
+        n++; viimeisin = URL.createObjectURL(blob); paivita(); autosave(true);
+        if (!puhelimesta) naytaKumoa({ yk: id });
         return;
       }
       if (puhelimesta && typeof handleCameraOriginal === "function") handleCameraOriginal(blob);
       const p = await addEntryPhotoBlob(e, blob);
       viimeisin = p && p.url; paivita();
       autosave(true);
+      if (p && !puhelimesta) naytaKumoa({ kuva: p.id });
       lukemaKuvasta(blob);
     }
     /* Mittarin lukemat kuvasta */
@@ -208,6 +211,23 @@
       if (muutos.length) { sirut.push(...muutos.map((x) => x + " kuvasta")); paivita(); scheduleAutosave(); toast("Mittarin lukema kuvasta: " + muutos.join(", ")); }
     }
 
+    /* Kumoa viimeisin kuva (6 s), Kirjurin K2 */
+    let kumottava = null, kumoaAjastin = null;
+    /* Näyttö pysyy päällä kameran ajan */
+    let valve = null;
+    (async () => { try { if ("wakeLock" in navigator && document.visibilityState === "visible") valve = await navigator.wakeLock.request("screen"); } catch (er) { valve = null; } })();
+    function naytaKumoa(x) {
+      kumottava = x; const b = $("[data-c=kumoa]"); b.hidden = false;
+      clearTimeout(kumoaAjastin); kumoaAjastin = setTimeout(() => { b.hidden = true; kumottava = null; }, 6000);
+    }
+    function kumoa() {
+      const x = kumottava; kumottava = null; $("[data-c=kumoa]").hidden = true; clearTimeout(kumoaAjastin);
+      if (!x) return;
+      if (x.yk) { const i = k.yleiskuvat.findIndex((y) => y.id === x.yk); if (i >= 0) { k.yleiskuvat.splice(i, 1); n = Math.max(0, n - 1); } const v = k.yleiskuvat[k.yleiskuvat.length - 1]; viimeisin = n && v && v.blob ? URL.createObjectURL(v.blob) : null; }
+      else { removeEntryPhoto(e, x.kuva); const v = e.photos[e.photos.length - 1]; viimeisin = v ? v.url : null; }
+      paivita(); autosave(true); toast("Kuva poistettu");
+    }
+
     let kuvataan = false;
     async function laukaise() {
       if (!kameraOk || kuvataan) return;
@@ -229,6 +249,10 @@
     async function teksti(t) {
       t = String(t || "").trim();
       if (!t) return;
+      // Puhekomennot (Kirjurin K2): pelkkä "kumoa" poistaa viimeisimmän kuvan, "valmis" sulkee kameran
+      const komento = t.toLowerCase().replace(/[.!,]/g, "").trim();
+      if (/^kumoa( kuva| viimeisin( kuva)?)?$/.test(komento)) { if (kumottava) kumoa(); else toast("Ei kumottavaa kuvaa"); return; }
+      if (/^(valmis|lopeta kuvaus)$/.test(komento)) { sulje(false); return; }
       if (yk) {
         const tt = T().tilaTekstiin(t);
         if (tt) { ykSij.tilaId = tt.id; sirut.push(T().tilaNimi(tt)); }
@@ -239,9 +263,10 @@
       else sirut.push("”" + (t.length > 28 ? t.slice(0, 28) + "…" : t) + "”");
       paivita(); autosave(true);
     }
-    tekstiEl.addEventListener("input", koko);
+    const KESKEN = "kl2.kesken.teksti";
+    tekstiEl.addEventListener("input", () => { koko(); try { if (!yk && tekstiEl.value.trim()) sessionStorage.setItem(KESKEN, JSON.stringify({ id: e.id, t: tekstiEl.value })); else sessionStorage.removeItem(KESKEN); } catch (er) { /* ohita */ } });
     tekstiEl.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); tekstiEl.blur(); } });
-    tekstiEl.addEventListener("change", async () => { const v = tekstiEl.value; tekstiEl.value = ""; koko(); await teksti(v); });
+    tekstiEl.addEventListener("change", async () => { const v = tekstiEl.value; tekstiEl.value = ""; koko(); try { sessionStorage.removeItem(KESKEN); } catch (er) { /* ohita */ } await teksti(v); });
     const mic = $("[data-mic]");
     if (window.Dictation && Dictation.supported && Dictation.supported()) {
       dict = new Dictation({
@@ -294,7 +319,10 @@
       alive = false;
       if (dict && dict.active) dict.stop();
       await jono;
+      if (tekstiEl.value.trim()) { const v = tekstiEl.value; tekstiEl.value = ""; await teksti(v); }
+      try { sessionStorage.removeItem(KESKEN); } catch (er) { /* ohita */ }
       Camera.stop(); liikeLoppuun();
+      if (valve) { try { valve.release(); } catch (er) { /* ohita */ } valve = null; }
       document.removeEventListener("keydown", nappain);
       if (yk) { if (n) window.__klJalkiToast = n + (n === 1 ? " yleiskuva" : " yleiskuvaa") + " tallennettu"; autosave(true); view = kk.paluu === "yleiskuvat" ? "yleiskuvat" : "project"; render(); return; }
       const tyhja = !e.photos.length && !(e.values.__sanelu || "").trim() && !entryHasData(e);
@@ -310,6 +338,7 @@
       if (!c) return;
       const a = c.dataset.c;
       if (a === "shot") laukaise();
+      else if (a === "kumoa") kumoa();
       else if (a === "valmis") sulje(false);
       else if (a === "x") sulje(true);
       else if (a === "valo") { if (valoTilat.length < 2) { toast("Tämä puhelin ei anna selaimen käyttää salamaa tai valoa"); return; } await asetaValo(valoTilat[(valoTilat.indexOf(valo) + 1) % valoTilat.length]); }

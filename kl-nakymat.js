@@ -35,12 +35,13 @@
     navBack = takaisin;
     loadState = async function () {
       await ALK.loadState();
+      if (editingEntry && editingIsNew && entries.includes(editingEntry)) editingIsNew = false;   // tallennettu kirjaus ei ole uusi
       const k = T().d();
       if (!project.nimi && !entries.length && !k.alustettu && !floorPlanBlob) {
         k.muokkaus = true; k.alustettu = true;
         view = "uusiKohde";
         render();
-      }
+      } else if (window.KLVarmistus && KLVarmistus.palauta()) render();
     };
     startEntryForPlanItem = async function (it) { aloitaKohdasta(it); };
     commonFieldsFor = function () { return []; };
@@ -49,11 +50,23 @@
     exportWord = function () { view = "purku"; render(); };
     renderEntriesCard = kirjauksetKortti;
     renderAttachmentsCard = liitteetKortti;
+    ALK.renderFloorPlanCard = renderFloorPlanCard;
+    renderFloorPlanCard = function () {
+      const c = ALK.renderFloorPlanCard.apply(this, arguments);
+      if (c && floorPlanBlob) {
+        const b = el('<button type="button" class="btn btn-outline btn-block kl-kaanna" style="margin-top:8px">↻ Käännä pohjakuvaa</button>');
+        b.onclick = () => kaantoValikko(floorPlanPreviewPage || 1);
+        c.appendChild(b);
+      }
+      return c;
+    };
   }
   window.KL_asenna = asenna;
 
   /* ---------- Reititys ---------- */
   function renderView() {
+    if (window.KLVarmistus) KLVarmistus.muista();
+    if (window.__klJalkiToast) { const t = window.__klJalkiToast; window.__klJalkiToast = null; setTimeout(() => toast(t), 250); }
     if (!UUDET.includes(view)) {
       document.body.classList.remove("klc-auki", "kl-alapalkki-on");
       if (view === "methodsManage") { ALK.renderView(); topBack = { fn: () => { view = "project"; render(); }, label: "Takaisin kohteeseen" }; return; }
@@ -134,7 +147,6 @@
     footer.innerHTML = '<div class="footer-row kl-alapalkki"><button type="button" class="btn btn-outline" id="klMuistio">✎ Muistiinpanot' + (k.muistio.length ? " (" + k.muistio.length + ")" : "") + '</button><button type="button" class="btn btn-primary" id="btnAddMethod">+ Uusi kirjaus</button></div>';
     footer.querySelector("#klMuistio").onclick = () => { view = "muistio"; render(); };
     footer.querySelector("#btnAddMethod").onclick = () => { esivalinta = {}; view = "methodSelect"; render(); };
-    if (window.__klJalkiToast) { const t = window.__klJalkiToast; window.__klJalkiToast = null; setTimeout(() => toast(t), 250); }
   }
   function pakettiKortti(k) {
     if (!k.pakettiTuotu) {
@@ -273,8 +285,8 @@
   function sivunNimi(sivu) { const kk = T().d().kerrokset.find((x) => x.sivu === sivu); return kk ? kk.nimi : "Sivu " + sivu; }
   async function piirraPohja(host, o) {
     o = o || {};
-    host.innerHTML = '<div class="klp"><canvas></canvas><div class="klp-kerros"></div></div>';
-    const wrap = host.querySelector(".klp"), cv = host.querySelector("canvas");
+    host.innerHTML = '<div class="kl-pkz"><div class="klp"><canvas></canvas><div class="klp-kerros"></div></div></div>';
+    const zk = host.querySelector(".kl-pkz"), wrap = host.querySelector(".klp"), cv = host.querySelector("canvas");
     const leveys = o.leveys || Math.max(240, host.clientWidth || 360);
     let res;
     try { res = await renderPdfPageAtCssWidth(floorPlanBlob, cv, leveys, o.sivu || 1); } catch (err) { host.innerHTML = '<div class="hint">Pohjakuvaa ei saatu näytettyä.</div>'; return null; }
@@ -293,6 +305,27 @@
     });
     if (o.lisa) html += o.lisa(res.pageNum);
     kerros.innerHTML = html;
+    if (o.zoom && window.KLZoom) {
+      const perus = { w: cv.width, h: cv.height };
+      let piirretty = 1, kaynnissa = null;
+      // Zoomattuna pohjakuva piirretään PDF:stä uudelleen tarkemmaksi (enintään noin 12 Mpx)
+      const terava = async (z) => {
+        const tavoite = Math.min(Math.max(1, z), Math.sqrt(12e6 / (perus.w * perus.h)));
+        if (Math.abs(tavoite - piirretty) < 0.25 && !(tavoite <= 1.01 && piirretty > 1.01)) return;
+        const nro = {}; kaynnissa = nro;
+        try {
+          const doc = await getPdfDocument(floorPlanBlob), page = await doc.getPage(res.pageNum);
+          const vp0 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: perus.w * tavoite / vp0.width });
+          const c2 = document.createElement("canvas"); c2.width = Math.round(vp.width); c2.height = Math.round(vp.height);
+          const g = c2.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c2.width, c2.height);
+          await page.render({ canvasContext: g, viewport: vp }).promise;
+          if (kaynnissa !== nro || !cv.isConnected) return;
+          cv.width = c2.width; cv.height = c2.height; cv.getContext("2d").drawImage(c2, 0, 0);
+          piirretty = tavoite;
+        } catch (err) { /* jää perustarkkuuteen */ }
+      };
+      o.zoomApi = KLZoom.liita(zk, wrap, { avain: o.zoom + ":" + res.pageNum, terava });
+    }
     wrap.addEventListener("click", (ev) => {
       const pin = ev.target.closest(".klp-pin");
       if (pin && o.avaa) { const e = entries.find((x) => x.id === pin.dataset.e); if (e) o.avaa(e); return; }
@@ -307,13 +340,13 @@
   let pkSivu = 1;
   function pohjakuvaKortti() {
     const k = T().d();
-    const c = el(`<div class="card kl-pk"><h2 style="margin-bottom:6px">Pohjakuva <button type="button" class="btn btn-sm btn-outline" data-iso aria-label="Suurenna pohjakuva">⤢ Suurenna</button></h2><div class="kl-sivut"></div><div class="kl-pk-host"></div>
+    const c = el(`<div class="card kl-pk"><h2 style="margin-bottom:6px">Pohjakuva <span class="kl-pk-napit"><button type="button" class="btn btn-sm btn-outline" data-kaanna aria-label="Käännä pohjakuvaa">↻ Käännä</button><button type="button" class="btn btn-sm btn-outline" data-iso aria-label="Suurenna pohjakuva">⤢ Suurenna</button></span></h2><div class="kl-sivut"></div><div class="kl-pk-host"></div>
       <div class="hint">Napauta tilaa, niin uusi kirjaus tulee siihen kohtaan.</div>
       <button type="button" class="btn btn-outline btn-block" data-piirra style="margin-top:8px">✏ Piirrä ja merkitse${planMarkup.shapes.length ? " (" + planMarkup.shapes.length + ")" : ""}</button></div>`);
     const host = c.querySelector(".kl-pk-host");
     const klik = (p) => uusiKohtaan(p);
     const avaa = (e) => { editingEntry = e; editingIsNew = false; view = "entryForm"; render(); };
-    const piirra = () => piirraPohja(host, { sivu: pkSivu, klik, avaa }).then((res) => {
+    const piirra = () => piirraPohja(host, { sivu: pkSivu, klik, avaa, zoom: "kohde" }).then((res) => {
       if (!res) return;
       const sv = c.querySelector(".kl-sivut");
       if (res.numPages > 1) {
@@ -324,24 +357,86 @@
     requestAnimationFrame(piirra);
     c.querySelector("[data-piirra]").onclick = async () => { floorPlanPreviewPage = pkSivu; await openPlanMarkup(); };
     c.querySelector("[data-iso]").onclick = () => isoPohja({ sivu: pkSivu, klik, avaa, otsikko: "Napauta kohtaa, johon kirjaus tulee" });
+    c.querySelector("[data-kaanna]").onclick = () => kaantoValikko(pkSivu);
     void k;
     return c;
+  }
+  /* ---------- Pohjakuvan kääntö (Kirjurin K4.3) ----------
+     Sivu käännetään PDF:n Rotate-tiedolla (pdf-lib), joten pohjakuva pysyy vektorina ja
+     merkinnät tallentuvat PDF:ään oikein. Kaikki saman sivun koordinaatit käännetään mukana:
+     kirjausten kohdat, tilat ja niiden alueet, lämpökuvien merkit ja suunnat sekä piirretyt merkinnät. */
+  async function kaannaPohja(sivu, aste) {
+    if (!floorPlanBlob || !window.PDFLib) { toast("Pohjakuvaa ei voi kääntää"); return false; }
+    sivu = sivu || 1; aste = ((aste % 360) + 360) % 360;
+    if (!aste) return false;
+    toast("Käännetään pohjakuvaa…");
+    try {
+      const vanha = await getPdfDocument(floorPlanBlob);
+      const vp = (await vanha.getPage(Math.min(sivu, vanha.numPages))).getViewport({ scale: 1 });
+      const W = vp.width, H = vp.height;
+      const doc = await PDFLib.PDFDocument.load(await floorPlanBlob.arrayBuffer(), { ignoreEncryption: true });
+      const page = doc.getPage(Math.min(sivu, doc.getPageCount()) - 1);
+      page.setRotation(PDFLib.degrees((((page.getRotation().angle || 0) + aste) % 360 + 360) % 360));
+      const blob = new Blob([await doc.save()], { type: "application/pdf" });
+      // Suhteelliset (0–1) ja pistekoordinaatit myötäpäivään käännettynä
+      const s01 = (x, y) => aste === 90 ? [1 - y, x] : aste === 180 ? [1 - x, 1 - y] : [y, 1 - x];
+      const spt = (x, y) => aste === 90 ? [H - y, x] : aste === 180 ? [W - x, H - y] : [y, W - x];
+      entries.forEach((e) => { if (e.marker && (e.marker.page || 1) === sivu) { const q = s01(e.marker.x, e.marker.y); e.marker.x = q[0]; e.marker.y = q[1]; } });
+      const k = T().d();
+      k.tilat.forEach((t) => {
+        if ((t.sivu || 0) !== sivu) return;
+        if (t.pos) { const q = s01(t.pos.x, t.pos.y); t.pos = Object.assign({}, t.pos, { x: q[0], y: q[1] }); }
+        if (Array.isArray(t.alue)) t.alue = t.alue.map((a) => { const q = s01(a.x, a.y); return { x: q[0], y: q[1] }; });
+      });
+      (k.lampo.pisteet || []).forEach((p) => {
+        if ((p.sivu || 0) !== sivu || p.x == null) return;
+        const q = s01(p.x, p.y); p.x = q[0]; p.y = q[1];
+        if (p.suunta != null) p.suunta = (p.suunta + aste) % 360;
+      });
+      (k.kerrokset || []).forEach((x) => { if (x.sivu === sivu && x.pohjoinen != null) x.pohjoinen = (x.pohjoinen + aste) % 360; });
+      (planMarkup.shapes || []).forEach((sh) => { if (sh.page === sivu && Array.isArray(sh.pts)) sh.pts = sh.pts.map((pt) => spt(pt[0], pt[1])); });
+      floorPlanBlob = blob;
+      _pdfDocCache = null; _pdfDocCacheBlob = null;
+      try { await idbSet(floorPlanKey(), blob); } catch (err) { console.warn("Pohjakuvan tallennus", err); }
+      if (window.KLZoom) KLZoom.unohda();
+      await autosave(true);
+      render();
+      toast("Pohjakuva käännetty");
+      return true;
+    } catch (err) {
+      console.error(err); toast("Kääntö ei onnistunut: " + (err.message || err)); return false;
+    }
+  }
+  function kaantoValikko(sivu) {
+    const k = T().d();
+    AppUI.sheet("Käännä pohjakuva" + (k.kerrokset.length > 1 ? " · " + sivunNimi(sivu) : ""), [
+      { label: "90° myötäpäivään", icon: "↻", onSelect: () => kaannaPohja(sivu, 90) },
+      { label: "90° vastapäivään", icon: "↺", onSelect: () => kaannaPohja(sivu, 270) },
+      { label: "Ylösalaisin (180°)", icon: "⇅", onSelect: () => kaannaPohja(sivu, 180) }
+    ]);
   }
   /* Pohjakuva koko näytöllä (suurennettuna, vieritettävä) */
   function isoPohja(o) {
     const ov = el(`<div class="kl-iso"><div class="kl-iso-top"><span>${esc(o.otsikko || "Pohjakuva")}</span><button type="button" aria-label="Sulje">✕</button></div><div class="kl-iso-alue"><div class="kl-iso-host"></div></div>
-      <div class="kl-iso-ala"><button type="button" data-z="-1">−</button><span data-zl></span><button type="button" data-z="1">＋</button></div></div>`);
+      <div class="kl-iso-ohje">Zoomaa kahdella sormella tai ＋-painikkeella. Zoomattuna kuvaa siirretään yhdellä sormella.</div></div>`);
     document.body.appendChild(ov);
-    let z = 2.2;
     const sulje = () => ov.remove();
     ov.querySelector(".kl-iso-top button").onclick = sulje;
-    const host = ov.querySelector(".kl-iso-host");
-    const piirra = () => {
-      ov.querySelector("[data-zl]").textContent = Math.round(z * 100) + " %";
-      piirraPohja(host, Object.assign({}, o, { leveys: Math.round(window.innerWidth * z), klik: (p) => { sulje(); o.klik && o.klik(p); }, avaa: (e) => { sulje(); o.avaa && o.avaa(e); } }));
-    };
-    ov.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => { z = Math.max(1, Math.min(5, z + (+b.dataset.z) * 0.6)); piirra(); });
-    piirra();
+    const host = ov.querySelector(".kl-iso-host"), alue = ov.querySelector(".kl-iso-alue");
+    // Pohjakuva sovitetaan näyttöön kokonaan; tarkempi katselu zoomaamalla
+    requestAnimationFrame(async () => {
+      let leveys = alue.clientWidth - 8;
+      try { const doc = await getPdfDocument(floorPlanBlob), vp = (await doc.getPage(o.sivu || 1)).getViewport({ scale: 1 }); leveys = Math.min(leveys, Math.round((alue.clientHeight - 8) * vp.width / vp.height)); } catch (e) { /* oletusleveys */ }
+      const oo = Object.assign({}, o, { leveys: Math.max(200, leveys), zoom: "iso", klik: (p) => { sulje(); o.klik && o.klik(p); }, avaa: (e) => { sulje(); o.avaa && o.avaa(e); } });
+      const res = await piirraPohja(host, oo);
+      if (!oo.zoomApi || !res) return;
+      if (o.alkuZoom) oo.zoomApi.kohdista(o.alkuZoom.x, o.alkuZoom.y, o.alkuZoom.z || 2.5);
+      else {
+        // Pystyasennossa vaakapohja täyttää näytön korkeudesta suurimman osan; sivuille pääsee vetämällä
+        const z = Math.min(4, (alue.clientHeight * 0.85) / res.height);
+        if (z > 1.2) oo.zoomApi.kohdista(0.5, 0.5, z);
+      }
+    });
   }
   function uusiKohtaan(p) {
     esivalinta = { tilaId: p.tila ? p.tila.id : null, marker: { x: p.x, y: p.y, page: p.sivu } };
@@ -459,7 +554,7 @@
     if (!uusi) { editingEntry = entry; editingIsNew = false; }
     view = "kamera"; autosave(true); render();
   }
-  window.KLNakymat = { avaaKamera, piirraPohja, isoPohja, sivunNimi, get kameraKirjaus() { return kameraKirjaus; } };
+  window.KLNakymat = { avaaKamera, piirraPohja, isoPohja, sivunNimi, kaannaPohja, kaantoValikko, get kameraKirjaus() { return kameraKirjaus; } };
 
   /* ---------- Kirjauksen tiedot ---------- */
   function lomake(app, footer, title) {
@@ -487,12 +582,14 @@
     // Menetelmän kentät (alkuperäinen kenttien piirto, näyttöehdot ja kenttäohjeet)
     const spec = el(`<div class="card"><h2>${esc(m.name)}</h2></div>`);
     const kaarit = {};
+    T().synkTila(editingEntry);
+    const piilossa = new Set(T().tilaKentat(m).map((f) => f.id));   // tila tulee Sijainti-kortista
     m.fields.forEach((f) => { const w = renderField(f, v); kaarit[f.id] = w; attachFieldGuide(w, f); spec.appendChild(w); });
     let hyppy = [];
     const nakyvyys = () => {
       if (!editingEntry || !editingEntry.values) return;
       const info = { jumps: {} }, vis = computeFieldVisibility(m.fields, editingEntry.values, info);
-      m.fields.forEach((f) => { const w = kaarit[f.id]; if (w) w.style.display = vis[f.id] === false ? "none" : ""; });
+      m.fields.forEach((f) => { const w = kaarit[f.id]; if (w) w.style.display = vis[f.id] === false || piilossa.has(f.id) ? "none" : ""; });
       hyppy.forEach((n) => n.remove()); hyppy = [];
       m.fields.forEach((f, i) => { const j = info.jumps[f.id], w = kaarit[f.id]; if (!j || !w || vis[f.id] === false) return; const n = j.to - i - 1; if (n <= 0) return; const note = el(`<div class="jump-note">↷ Vastauksen perusteella ohitetaan ${n} kenttä${n === 1 ? "" : "ä"}</div>`); w.after(note); hyppy.push(note); });
     };
@@ -552,10 +649,9 @@
       ${floorPlanBlob ? '<button type="button" class="kl-tilanappi' + (t || e.marker ? "" : " kl-puuttuu") + '" data-pohja><span class="i">📍</span><span class="grow"><small>Valitse sijainti pohjakuvasta</small>' + esc(e.marker ? (t ? T().tilaNimi(t) + " · " : "") + "kohta merkitty" + (k.kerrokset.length > 1 ? " (" + sivunNimi(e.marker.page || 1) + ")" : "") : t ? T().tilaNimi(t) + " · kohta merkitsemättä" : "Ei valittu") + '</span><span class="kl-nuoli">›</span></button>' : ""}
       <label for="klTila">Tilatunnus${v.__auto && v.__auto.tila === "sanelu" ? ' <span class="kl-tag">sanelusta</span>' : ""}</label>
       <input type="text" id="klTila" list="klTilat" autocomplete="off" placeholder="esim. 104 tai 104 Makuuhuone" value="${esc(t ? T().tilaNimi(t) : "")}">
-      <datalist id="klTilat">${k.tilat.slice(0, 500).map((x) => '<option value="' + esc(T().tilaNimi(x)) + '">').join("")}</datalist>
-      <label>Tutkittu rakenne</label><div class="chip-group kl-rak">${T().RAKENNEOSAT.map((r) => '<button type="button" class="chip" data-rak="' + esc(r) + '" aria-checked="' + (r === v.__rakenne) + '">' + esc(r) + "</button>").join("")}</div></div>`);
+      <datalist id="klTilat">${k.tilat.slice(0, 500).map((x) => '<option value="' + esc(T().tilaNimi(x)) + '">').join("")}</datalist></div>`);
     const pohja = c.querySelector("[data-pohja]");
-    if (pohja) pohja.onclick = () => isoPohja({ sivu: (e.marker && e.marker.page) || pkSivu, otsikko: "Napauta kirjauksen kohta", klik: (p) => {
+    if (pohja) pohja.onclick = () => isoPohja({ sivu: (e.marker && e.marker.page) || pkSivu, otsikko: "Napauta kirjauksen kohta", alkuZoom: e.marker ? { x: e.marker.x, y: e.marker.y, z: 2.5 } : null, klik: (p) => {
       e.marker = Object.assign({ color: (e.marker && e.marker.color) || MARKER_COLORS[0], label: (e.marker && e.marker.label) || "" }, { x: p.x, y: p.y, page: p.sivu });
       if (p.tila) { v.__tila = p.tila.id; if (v.__auto) delete v.__auto.tila; }
       scheduleAutosave(); render();
@@ -567,12 +663,6 @@
       if (tt && tt.kasin && !tt.pos) toast("Uusi tila: " + T().tilaNimi(tt));
       scheduleAutosave(); render();
     };
-    c.querySelectorAll("[data-rak]").forEach((b) => b.onclick = () => {
-      const nyt = v.__rakenne === b.dataset.rak ? "" : b.dataset.rak;
-      v.__rakenne = nyt; if (v.__auto) delete v.__auto.rakenne;
-      c.querySelectorAll("[data-rak]").forEach((x) => x.setAttribute("aria-checked", String(x === b && !!nyt)));
-      scheduleAutosave();
-    });
     return c;
   }
   /* Tallennus: puuttuvat pakolliset tiedot eivät estä tallennusta (täydennetään Purussa) */
@@ -585,7 +675,9 @@
       const oc = LukulaiteOcr.checkBeforeSave(m.fields, e.values || {});
       if (oc.pending) { toast("Odota hetki – " + oc.pending + (oc.pending === 1 ? " kuva" : " kuvaa") + " vielä luettavana"); return; }
     }
-    const puuttuu = findMissingRequired(e, m);
+    T().synkTila(e);
+    const piilotetut = new Set(T().tilaKentat(m).map((f) => f.id));
+    const puuttuu = findMissingRequired(e, m).filter((f) => !piilotetut.has(f.id));
     if (puuttuu.length) {
       showFieldErrors(puuttuu.map((f) => [f, "Pakollinen tieto puuttuu"]));
       const ok = await AppUI.confirm({ title: "Puuttuu: " + puuttuu.map((f) => f.label).slice(0, 4).join(", "), text: "Voit täydentää puuttuvat tiedot myöhemmin Purku ja raportti -kohdassa.", ok: "Tallenna silti", cancel: "Täydennä nyt" });
@@ -683,7 +775,7 @@
     const k = T().d();
     title.textContent = "Purku ja raportti";
     tausta(() => { view = "project"; render(); }, "Takaisin kohteeseen");
-    const puut = entries.map((e, i) => { const m = T().menetelma(e.methodId); return { e, i, m, p: m ? findMissingRequired(e, m) : [] }; });
+    const puut = entries.map((e, i) => { const m = T().menetelma(e.methodId); if (m) T().synkTila(e); const tk = new Set(T().tilaKentat(m).map((f) => f.id)); return { e, i, m, p: m ? findMissingRequired(e, m).filter((f) => !tk.has(f.id)) : [] }; });
     const kesken = puut.filter((x) => x.p.length || !x.e.values.__tila && !x.e.marker);
     const perus = [!k.raportti ? "raporttityyppi" : "", !project.projektinumero ? "projektinumero" : "", !project.tutkija ? "tutkija" : ""].filter(Boolean);
     const avoimet = studyPlan.items.filter((it) => { const s = studyItemState(it); return s === "open" || s === "part"; });

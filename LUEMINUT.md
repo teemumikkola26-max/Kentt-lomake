@@ -1,0 +1,67 @@
+# PBM Kenttälomake 2.3 (16.12.2026)
+
+## Muutokset versioon 2.2
+
+- **Tutkittu rakenne poistettu** kirjauksen Sijainti-kortista. Tarvittaessa menetelmään lisätään oma kenttä (esim. "Tutkittu rakenne" tai "Rakenneosa"); sen arvo näkyy kirjauslistassa tarkennuksena ja raportointipaketissa rakenneosana. Vanhojen kirjausten arvo säilyy.
+- **Tila kerran:** jos menetelmässä on oma tilakenttä (Tila, Tilatunnus, Huone …), se täyttyy Sijainti-kortin tilasta eikä näy lomakkeella toista kertaa. Pakollisuus täyttyy samalla.
+- **Menetelmät-sivu:** Osiot-kortti ja Palauta oletusmenetelmät poistettu, samoin menetelmän Oletusosio-valinta.
+
+## Muutokset versioon 2.1
+
+- **Pohjakuvan kääntö:** kohdesivun pohjakuvan otsikossa ↻ Käännä sekä Liitteet- ja Pohjakuvan merkinnät -korteissa ↻ Käännä pohjakuvaa. Valinnat 90° myötäpäivään, 90° vastapäivään ja ylösalaisin. Kääntö koskee näkyvää sivua (kerrosta). Kirjausten kohdat, tilat ja niiden alueet, lämpökuvien merkit ja suunnat sekä piirretyt merkinnät kääntyvät mukana, ja kääntö säilyy raportointipaketin pohjapiirroksissa ja PDF:ssä. Pohjakuva pysyy vektorina (PDF:n kiertotieto), joten tarkkuus ei heikkene.
+
+## Muutokset versioon 2.0
+
+- **Pohjakuvan zoomaus** kohdesivulla, koko näytön pohjakuvassa, kirjauksen sijainnin valinnassa ja lämpökuvauksessa: nipistys kahdella sormella, zoomattuna siirto yhdellä sormella, painikkeet ＋, − ja koko kuva. Tilojen nimet ja kirjausten numerot pysyvät samankokoisina, ja pohjakuva piirretään zoomattaessa uudelleen tarkaksi. Veto tai nipistys ei aloita kirjausta vahingossa. Koko näytön pohjakuva avautuu pystyasennossa valmiiksi suurennettuna.
+- **Sivun päivitys palaa samaan kohtaan.** Kamera ja kirjaus avautuvat kirjauksen tietoihin kuvineen, ja kamerassa kirjoitettu mutta vahvistamaton teksti tulkitaan kirjaukseen. Muut näkymät (menetelmän valinta, muistiinpanot, lämpökuvaus, purku jne.) palautuvat sellaisinaan. Ilmoitus kertoo, että tiedot ovat tallessa.
+- **Pysyvä tallennus:** selainta pyydetään olemaan poistamatta sovelluksen tietoja, kun puhelimen tila vähenee.
+- **Vientimuistutus:** kohteesta poistuttaessa sovellus muistuttaa, jos uusia kirjauksia, kuvia tai muistiinpanoja ei ole viety raportointipakettiin (Vie nyt, Poistu viemättä, Peruuta).
+- **Kohteen palautus raportointipaketista:** paketissa on kansio `kenttalomake/` (kohteen koko tila, pohjakuva ja tutkimussuunnitelma). Aloitussivulla Asetukset ja ylläpito → Palauta kohde raportointipaketista tekee kohteesta kopion puhelimeen. Toimii myös kohteen siirtona toiseen puhelimeen. Yhteyshenkilö ei ole mukana.
+- **Kamera:** Kumoa kuva -painike 6 sekunnin ajan kuvan jälkeen, puhekomennot "kumoa" ja "valmis", näyttö pysyy päällä kameran ajan.
+- **Lämpökuvaus:** lämpökameran kuvan numero juoksee edellisestä (IR_0100 → IR_0101).
+
+
+Alkuperäinen Kenttälomake (Aloitussivu-main), johon on tuotu Kirjurin pääominaisuudet. Pohjana on Kenttälomakkeen oma koodi ja sen menetelmät, lomakemoottori, käyttäjät ja muut lomakkeet.
+
+## Käyttöönotto
+
+1. Vie kansion sisältö samaan osoitteeseen kuin nykyinen Kenttälomake (esim. GitHub Pages). Puhelimeen jo tallennetut kohteet näkyvät silloin edelleen.
+2. Avaa aloitussivu kerran verkossa. Sovellus tallentuu puhelimeen ja toimii sen jälkeen ilman verkkoa.
+3. Mittarin lukeminen kuvasta lataa tekstintunnistuksen kielidatan (noin 25 Mt) ensimmäisellä kerralla. Tee se wifissä.
+
+Kaikki tiedot ovat vain puhelimessa. Pilviyhteys (Supabase) on poistettu kokonaan. Kohteen tiedot siirretään toimistolle raportointipaketilla (Purku ja raportti), jonka muoto on sama kuin Kirjurissa. SharePoint-tallennus voidaan lisätä myöhemmin tiedostoon `auth-gate.js` (paikallinen tietokanta, jolla on sama rajapinta kuin aiemmalla pilvellä).
+
+## Näkymät
+
+- **Aloitussivu:** Uusi kohde, kesken olevat kohteet ja Arkisto. Kohteen ⋯-valikossa ovat Avaa, Arkistoi, Palauta ja Poista. Arkistoinnissa varoitetaan, jos raportointipakettia ei ole viety. Muut lomakkeet, käyttäjät ja lomake-editori ovat kohdassa Asetukset ja ylläpito.
+- **Uusi kohde:** lähtötietopaketti, raporttityyppi, kohteen tiedot, tarkistuslista ja liitteet. Tutkijan voi lisätä suoraan valikosta.
+- **Kohdesivu:** yläosa kuten ennen, pohjakuva (Suurenna, Piirrä ja merkitse), tehdyt kirjaukset, Purku ja raportti sekä Lisää toimintoja (Pohjakuvan merkinnät, Lämpökuvaus, Poista kohde ja ylläpitäjälle Muokkaa menetelmiä). Alapalkissa ovat Muistiinpanot ja Uusi kirjaus. Tilan napautus pohjakuvassa aloittaa kirjauksen siihen kohtaan.
+- **Valitse menetelmä:** Yleiskuva, suunnitelman menetelmät, viimeksi käytetyt ja haku.
+- **Kamera:** kuvasarja, zoom, salama tai valo, kuvat galleriasta, sanelu ja kirjoitus. Teksti täyttää kentät (esim. "tila 104 makuuhuone, 30 mm syvyydellä RH 78 %"). Mittarin lukema luetaan kuvasta RH- ja lämpötilakenttiin. Heilahduksen vähentämiseksi kamera odottaa hetken, että puhelin on paikallaan, ja valitsee kahdesta kuvasta terävämmän.
+- **Kirjauksen tiedot:** sijainti pohjakuvasta ja tilatunnus, tutkittu rakenne, menetelmän kentät, lisähuomiot ja valokuvat pikkukuvina. Kuvan napautus avaa sen, ja kuvaan voi piirtää tai sen voi poistaa.
+
+## Menetelmät
+
+Kenttälomakkeen omat menetelmät ja niiden lisäksi Kirjurin menetelmät, joita Kenttälomakkeessa ei ollut: ilmamäärä, tiiviys, sisäilman olosuhteet, puun kosteus, kalvopaksuus, viiltokoe, hetkellinen kosteus, melu, radon (purkki ja jatkuva), VSS, vetokoe, PID ja savukoe. Ylläpitäjä muokkaa niitä kuten ennenkin.
+
+## Tiedostot
+
+- `kl-nakymat.js`: uudet näkymät ja kohdesivu
+- `kl-kamera.js`: kamera
+- `kl-tiedot.js`: lähtötietopaketin tuonti, tilat ja tekstin tulkinta
+- `kl-vienti.js`: raportointipaketti
+- `kl-lampo.js`: lämpökuvauksen LK-merkinnät
+- `kl-zoom.js`: pohjakuvan zoomaus
+- `kl-varmistus.js`: sivun päivitys, pysyvä tallennus ja vientimuistutus
+- `kl-palautus.js`: kohteen palautus raportointipaketista (aloitussivu)
+- `kl-menetelmat.js`: Kirjurin menetelmät
+- `kl-silta.js`: yhteys Kirjurin moduuleihin
+- `kl2.css`: tyylit
+- `kirjuri/`: Kirjurin kamera, sanelu, kenttätäyttö ja mittarin luku muuttamattomina
+- `lib/`: kirjastot (ei CDN-latauksia)
+- `lomakepohjat-oletus.js`: kuntoarvion ja kuntotarkastuksen pohjat, jotka tuodaan laitteelle automaattisesti
+- `testit/`: Playwright-testit (`savu2.py`, `savu3.py`, `savu4.py`, `paivitys.py`, `nipistys.py`, `kaanto.py`, `k63.py`)
+
+## Poistettu
+
+Supabase-yhteydet ja kirjautuminen, Word-raportti, raporttipohjat ja osiot Kenttälomakkeesta, lomakkeiden siirtotyökalu asetuksista ja sijainti pohjakuvalla -kortti kirjauksen lopusta. Muiden lomakkeiden Word-vienti on ennallaan.
