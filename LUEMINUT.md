@@ -1,4 +1,13 @@
-# PBM Kenttälomake 2.7 (16.12.2026)
+# PBM Kenttälomake 2.8 (17.12.2026)
+
+## Muutokset versioon 2.7: lämpökuvaus ja olosuhdeseuranta Uusi kirjaus -valintaan
+
+- **Uusi kirjaus → Lämpökuvaus ja Olosuhdeseuranta:** menetelmän valinnassa Yleiskuvan alla on kaksi uutta valintaa. Lämpökuvaus avaa tutun LK-näkymän (kuvausolosuhteet, kohta ja suunta pohjakuvaan). Lämpökuvaus on poistettu *Lisää toimintoja* -valikosta.
+- **Olosuhdeseuranta kuten Kirjurissa:** jokaisesta mittalaitteesta kirjataan tunnus (MIR1–MIR99, sama numero ei kahdesti), tila ja kohta pohjakuvassa, mitä laite mittaa (olosuhteet T, RH, CO₂ tai paine-ero), paine-erossa verrattava tila (ulkoilma tai viereinen tila pohjakuvalta) sekä kuva sijoittelusta poishakua varten. Paine-eron suunta kerrotaan selkokielisenä lauseena. Seurantajakso: *Seuranta päättyi, laite noudettu* laitteittain tai kaikille kerralla. *＋ Seuraava laite* jatkaa suoraan seuraavaan.
+- **Laitteet pohjakuvassa:** seurantanäkymässä laitteet sinisinä merkkeinä (MIR12 → ulko, MIR30 → 107); napautus avaa laitteen, tyhjän kohdan napautus lisää uuden laitteen siihen. Jos Uusi kirjaus aloitetaan napauttamalla pohjakuvaa, kohta ja tila tulevat laitteelle valmiiksi.
+- **Kohdesivulla** Tehdyt kirjaukset -kortissa rivit *🌡 Lämpökuvaus* ja *📟 Olosuhdeseuranta* (käynnissä olevat laitteet ja puuttuvat tiedot).
+- **Tutkimussuunnitelma:** lämpökuvauksen kohta lasketaan LK-merkinnöistä ja olosuhdeseurannan kohta mittalaitteista. Lähtötietopaketin olosuhdeseuranta (myös "seurantamittaus", "pitkäaikaisseuranta") tunnistetaan omaksi kohdakseen.
+- **Raportointipaketti:** havainnot.json kenttä *olosuhdeseuranta* (Kirjurin muoto, myös seurantajakso ja raporttiin valmis paine-erorivi), havainnot.md-osio, pohjapiirroksissa ja pohjakuvan PDF:ssä MIR-merkit. Sijoittelukuvat ovat vain varmuuskopiossa (kenttalomake/seuranta/), eivät raportin aineistoa; kohteen palautus palauttaa myös ne. Pohjakuvan kääntö kääntää myös laitteiden kohdat.
 
 ## Muutokset versioon 2.6: taidot ja opit (sovellus paranee käytössä)
 

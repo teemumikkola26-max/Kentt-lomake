@@ -58,6 +58,8 @@
         g.fillStyle = "#C8102E"; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
         g.fillStyle = "#fff"; g.font = "bold " + Math.round(r * 1.05) + "px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(i + 1), x, y);
       });
+      // Olosuhdeseurannan mittalaitteet sinisinä laatikkoina (MIR10 → 9)
+      if (window.KLSeuranta) KLSeuranta.piirra(g, c, s, r);
       // Lämpökuvien LK-merkinnät: samasta kohdasta otetut kuvat yhtenä merkkinä, jokaisella kuvalla oma nuoli ja numero
       KLLampo.ryhmat(T().d().lampo.pisteet.filter((p) => (p.sivu || 1) === s && p.x != null)).forEach((jasenet) => {
         const a0 = jasenet[0], x = a0.x * c.width, y = a0.y * c.height, monta = jasenet.length > 1;
@@ -115,6 +117,13 @@
       j.lampokuvaus.merkinnat.forEach((p) => L.push("- " + p.tunnus + ": " + [p.samasta_kohdasta ? "samasta kohdasta kuin " + p.samasta_kohdasta : "", p.tila, p.suunta ? "kuvaussuunta " + p.suunta : "", p.kamera ? "lämpökameran kuva " + p.kamera : "", p.huomio].filter(Boolean).join(", ")));
       L.push("");
     }
+    if (j.olosuhdeseuranta) {
+      L.push("## Olosuhdeseuranta: mittalaitteiden sijainnit", "", "Mittausdata saadaan mittalaitteiden pilvipalvelusta. Sijainnit on merkitty pohjapiirroksiin laitteen tunnuksella.", "");
+      j.olosuhdeseuranta.mittalaitteet.forEach((x) => L.push("- " + (x.tunnus || "–") + ": " + [x.tila || "tila puuttuu", x.paine_ero ? "paine-ero: tilan " + (x.paine_ero.mitattava_tila || "–") + " paine verrattuna " + (x.paine_ero.verrattuna === "ulkoilma" ? "ulkoilmaan" : x.paine_ero.verrattuna ? "tilaan " + x.paine_ero.verrattuna : "– (ei kirjattu)") : "olosuhteet",
+        x.seurantajakso.alku ? "seuranta " + fiPvm(x.seurantajakso.alku) + "–" + (x.seurantajakso.loppu ? fiPvm(x.seurantajakso.loppu) : "") : "", x.huomio].filter(Boolean).join(", ")));
+      if (j.olosuhdeseuranta.mittalaitteet.some((x) => x.paine_ero)) L.push("", "Paine-ero: miinusmerkkinen lukema tarkoittaa, että mitattava tila on alipaineinen verrattavaan tilaan tai ulkoilmaan nähden.");
+      L.push("");
+    }
     if ((j.yleiskuvat || []).length) { L.push("## Yleiskuvat", ""); j.yleiskuvat.forEach((y) => L.push("- " + y.tiedosto + (y.tila ? " (" + y.tila + ")" : ""))); L.push(""); }
     if ((j.muistiinpanot || []).length) { L.push("## Muistiinpanot", ""); j.muistiinpanot.forEach((n) => L.push("- " + (n.lahde === "tilaaja kertoi" ? "Saadun tiedon mukaan: " : "") + n.teksti + (n.tila ? " (" + n.tila + ")" : ""))); L.push(""); }
     if ((j.avoimet_puutteet || []).length) { L.push("## Kentällä täyttämättä jääneet", ""); j.avoimet_puutteet.forEach((p) => L.push("- " + p)); L.push(""); }
@@ -122,7 +131,7 @@
   }
   const LUE_MINUT =
     "KENTTÄHAVAINNOT – OHJE AINEISTON KÄYTTÖÖN\n==========================================\n\n" +
-    "Aineisto on koottu kentällä PBM Kenttälomakkeella (versio 2.7, Kirjurin pakettimuoto). Tiedostot:\n" +
+    "Aineisto on koottu kentällä PBM Kenttälomakkeella (versio 2.8, Kirjurin pakettimuoto). Tiedostot:\n" +
     "  havainnot.md     havainnot luettavassa muodossa\n" +
     "  havainnot.json   samat tiedot jäsenneltynä\n" +
     "  kuvat/           kirjausten kuvat, nimetty kirjauksen tunnuksella (H01_1.jpg)\n" +
@@ -145,7 +154,9 @@
     "9. Paine-eromittauksessa miinusmerkkinen painesuhde = kirjauksen tila on alipaineinen.\n" +
     "10. Lämpökuvauksen LK-merkinnät kertovat kuvauspaikan ja -suunnan; lämpökuvat ovat lämpökamerassa.\n" +
     "    Samasta kohdasta otetut kuvat (samasta_kohdasta) ovat pohjapiirroksessa yhtenä merkkinä, kuvilla omat nuolet.\n" +
-    "11. Johtopäätökset ja korjaussuositukset tarkistaa ja hyväksyy raportin allekirjoittava tutkija.\n";
+    "11. Olosuhdeseurannan mittalaitteet (MIR) on merkitty pohjapiirroksiin; mittausdata on mittalaitteiden\n" +
+    "    pilvipalvelussa. Paine-eron suunta on kirjattu laitteelle (raporttiin-rivi).\n" +
+    "12. Johtopäätökset ja korjaussuositukset tarkistaa ja hyväksyy raportin allekirjoittava tutkija.\n";
 
   /* Varmuuskopio: kohteen koko tila, josta kohteen voi palauttaa aloitussivulla
      (Asetukset ja ylläpito → Palauta kohde raportointipaketista). Kuvat viitataan
@@ -153,6 +164,11 @@
   async function varmuuskopio(zip, kuvaPolut, ykPolut) {
     const kl = Object.assign({}, project.kl || {});
     kl.yleiskuvat = (kl.yleiskuvat || []).filter((y) => ykPolut[y.id]).map((y) => ({ id: y.id, tilaId: y.tilaId || null, aika: y.aika || null, tiedosto: ykPolut[y.id] }));
+    // Mittalaitteiden sijoittelukuvat varmuuskopioon (poishakua varten, ei raportin aineistoa)
+    kl.seuranta = (kl.seuranta || []).map((x) => Object.assign({}, x, { kuvat: (x.kuvat || []).filter((k) => k.blob instanceof Blob).map((k, i) => {
+      const p = "kenttalomake/seuranta/" + (x.nro ? "MIR" + x.nro : "laite_" + String(x.id).slice(-4)) + "_" + (i + 1) + "." + ext(k.blob.type);
+      zip.file(p, k.blob); return { id: k.id, tiedosto: p };
+    }) }));
     delete kl.muokkaus;
     const pr = Object.assign({}, project, { kl: undefined, yhteyshenkilo: "" });
     delete pr.kl;
@@ -214,7 +230,7 @@
       try { pohjat = await pohjapiirrokset(zip); } catch (err) { console.warn("Pohjapiirrokset", err); }
       const lp = k.lampo;
       const j = {
-        muoto: FORMAT, viety: new Date().toISOString(), sovellus: "PBM Kenttälomake 2.7",
+        muoto: FORMAT, viety: new Date().toISOString(), sovellus: "PBM Kenttälomake 2.8",
         kohde: { nimi: project.nimi || "", osoite: project.osoite || "", tilaaja: project.tilaaja || null, projektinumero: project.projektinumero || "", tutkija: project.tutkija || "", tutkimuspaiva: project.pvm || "",
           kirjaajat: Array.from(new Set(entries.map((e) => e.author).filter(Boolean))) },
         raportti: T().raporttiNimi(k.raportti) || null,
@@ -228,6 +244,7 @@
         lahtotiedot: (k.lahtotiedostot || []).length ? k.lahtotiedostot : null,
         yleiskuvat: yk.length ? yk : null,
         pohjapiirrokset: pohjat.length ? pohjat : null,
+        olosuhdeseuranta: window.KLSeuranta ? KLSeuranta.json() : null,
         lampokuvaus: lp.pisteet.length ? { olosuhteet: lp.olot, merkinnat: lp.pisteet.slice().sort((a, b) => a.nro - b.nro).map((p) => ({ tunnus: "LK" + p.nro, samasta_kohdasta: (() => { const eka = lp.pisteet.filter((x) => (x.ryhma || x.id) === (p.ryhma || p.id)).sort((a, b) => a.nro - b.nro)[0]; return eka && eka !== p ? "LK" + eka.nro : null; })(), tila: T().tila(p.tilaId) ? T().tilaNimi(T().tila(p.tilaId)) : null, suunta: p.suunta != null ? Math.round(p.suunta) + "°" : null, kamera: p.kamera || "", huomio: p.huomio || "" })) } : null,
         muistiinpanot: k.muistio.length ? k.muistio.map((n) => ({ teksti: n.teksti, lahde: n.kuultu ? "tilaaja kertoi" : "tutkija", tila: T().tila(n.tilaId) ? T().tilaNimi(T().tila(n.tilaId)) : null, aika: n.aika })) : null,
         avoimet_puutteet: havainnot.filter((h) => h.puuttuvat.length).map((h) => h.tunnus + ": " + h.puuttuvat.join(", "))

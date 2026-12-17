@@ -13,7 +13,7 @@
 (function () {
   "use strict";
   const T = () => window.KLT;
-  const PALAUTETTAVAT = ["methodSelect", "muistio", "yleiskuvat", "pohjaMerk", "lampo", "purku", "studyPlan", "methodsManage"];
+  const PALAUTETTAVAT = ["methodSelect", "muistio", "yleiskuvat", "pohjaMerk", "lampo", "seuranta", "seurantaLaite", "purku", "studyPlan", "methodsManage"];
   const avain = () => "kl2.nakyma." + (new URLSearchParams(location.search).get("submission") || (typeof SUBMISSION_ID !== "undefined" && SUBMISSION_ID) || "x");
   // Edellinen näkymä luetaan heti sivun latautuessa, ennen kuin ensimmäinen piirto korvaa sen
   let edellinen = null;
@@ -67,9 +67,9 @@
   function tunniste() {
     const k = T() ? T().d() : {};
     const kuvia = entries.reduce((a, e) => a + ((e.photos || []).length), 0);
-    return [entries.length, kuvia, (k.yleiskuvat || []).length, (k.muistio || []).length, ((k.lampo || {}).pisteet || []).length].join(".");
+    return [entries.length, kuvia, (k.yleiskuvat || []).length, (k.muistio || []).length, ((k.lampo || {}).pisteet || []).length, (k.seuranta || []).length].join(".");
   }
-  function sisaltoa() { const k = T() ? T().d() : {}; return entries.length || (k.yleiskuvat || []).length || (k.muistio || []).length || ((k.lampo || {}).pisteet || []).length; }
+  function sisaltoa() { const k = T() ? T().d() : {}; return entries.length || (k.yleiskuvat || []).length || (k.muistio || []).length || ((k.lampo || {}).pisteet || []).length || (k.seuranta || []).length; }
   function viety() { const k = T().d(); return !!k.viety && k.vietyTunniste === tunniste(); }
   function merkitseViety() { const k = T().d(); k.vietyTunniste = tunniste(); }
   async function ennenPoistumista() {

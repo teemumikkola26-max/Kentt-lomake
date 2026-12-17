@@ -11,6 +11,7 @@
      huomiot, aiemmat, kysyttavaa lähtötietopaketista
      ohitetut                     paketin epävarmat tiedot tarkistettaviksi
      muistio, yleiskuvat, lampo   muistiinpanot, yleiskuvat, LK-merkinnät
+     seuranta                     olosuhdeseurannan mittalaitteet (kl-seuranta.js)
      viety                        raportointipaketin vientiaika
    Kirjauksen lisäarvot (entry.values):
      __tila (tilan id), __rakenne (vanha: tutkittu rakenne, ennen versiota 2.3), __auto (sanelusta täytetyt)
@@ -20,7 +21,7 @@
 
   function d() {
     const k = (project.kl = project.kl || {});
-    ["tilat", "kerrokset", "huomiot", "aiemmat", "kysyttavaa", "ohitetut", "muistio", "yleiskuvat", "liitteet"].forEach((x) => { if (!Array.isArray(k[x])) k[x] = []; });
+    ["tilat", "kerrokset", "huomiot", "aiemmat", "kysyttavaa", "ohitetut", "muistio", "yleiskuvat", "liitteet", "seuranta"].forEach((x) => { if (!Array.isArray(k[x])) k[x] = []; });
     if (!k.lampo || typeof k.lampo !== "object") k.lampo = { pisteet: [], olot: {} };
     if (!Array.isArray(k.lampo.pisteet)) k.lampo.pisteet = [];
     if (!k.lampo.olot) k.lampo.olot = {};
@@ -68,6 +69,8 @@
   /* Kirjurin / lähtötietopaketin menetelmätunnus Kenttälomakkeen menetelmäksi */
   const VASTAAVA = { paine: "iv", painesuhde: "iv" };
   function menetelmaPaketista(mid, nimi) {
+    // Olosuhdeseuranta on oma näkymänsä eikä tavallinen menetelmä (2.8)
+    if (mid === "seuranta" || /olosuhdeseuran|olosuhdemittau|seurantamittau|pitkäaikaisseuran|olosuhteiden seuran/.test(norm(nimi || mid))) return "seuranta";
     const id = VASTAAVA[mid] || mid;
     if (METHODS.some((m) => m.id === id)) return id;
     const n = norm(nimi || mid);

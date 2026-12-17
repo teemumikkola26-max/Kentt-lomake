@@ -20,7 +20,7 @@
   const T = () => window.KLT;
   const esc = (s) => escapeHtml(s == null ? "" : String(s));
   const ALK = {};
-  const UUDET = ["project", "uusiKohde", "methodSelect", "kamera", "entryForm", "muistio", "yleiskuvat", "pohjaMerk", "lampo", "purku"];
+  const UUDET = ["project", "uusiKohde", "methodSelect", "kamera", "entryForm", "muistio", "yleiskuvat", "pohjaMerk", "lampo", "seuranta", "seurantaLaite", "purku"];
   let esivalinta = {};          // uuden kirjauksen tila, kohta pohjakuvassa ja suunnitelman kohta
   let kameraKirjaus = null;      // { entry, uusi, yk }
   let seuraavaksiValinta = null; // Tallenna + uusi: tila seuraavaan kirjaukseen
@@ -48,6 +48,14 @@
     ALK.fillTutkijaSelect = fillTutkijaSelect;
     fillTutkijaSelect = function (sel) { ALK.fillTutkijaSelect(sel); if (sel) lisaaUusiTutkija(sel); };
     exportWord = function () { view = "purku"; render(); };
+    // Lämpökuvaus ja olosuhdeseuranta omina näkyminään (2.8): suunnitelman kohta lasketaan LK-merkinnöistä ja mittalaitteista
+    ALK.studyItemCount = studyItemCount; ALK.studyMethodName = studyMethodName;
+    studyItemCount = function (it) {
+      if (it && it.method === "lampokuvaus") return T().d().lampo.pisteet.length;
+      if (it && it.method === "seuranta") return window.KLSeuranta ? KLSeuranta.maara() : 0;
+      return ALK.studyItemCount(it);
+    };
+    studyMethodName = function (id) { return id === "seuranta" ? "Olosuhdeseuranta" : ALK.studyMethodName(id); };
     renderEntriesCard = kirjauksetKortti;
     renderAttachmentsCard = liitteetKortti;
     if (window.KLTaidot) KLTaidot.tallennaMenetelmaTiivis();
@@ -93,11 +101,14 @@
     if (view === "yleiskuvat") return yleiskuvat(app, footer, title);
     if (view === "pohjaMerk") return pohjaMerkinnat(app, footer, title);
     if (view === "lampo") return window.KLLampo ? KLLampo.nakyma(app, footer, title) : null;
+    if (view === "seuranta") return window.KLSeuranta ? KLSeuranta.lista(app, footer, title) : null;
+    if (view === "seurantaLaite") return window.KLSeuranta ? KLSeuranta.laite(app, footer, title) : null;
     if (view === "purku") return purku(app, footer, title);
   }
   async function takaisin() {
     if (view === "kamera") { if (window.KLKamera) await KLKamera.sulje(true); return; }
-    if (["methodSelect", "muistio", "yleiskuvat", "pohjaMerk", "lampo", "purku"].includes(view)) { view = "project"; render(); return; }
+    if (view === "seurantaLaite") { view = "seuranta"; render(); return; }
+    if (["methodSelect", "muistio", "yleiskuvat", "pohjaMerk", "lampo", "seuranta", "purku"].includes(view)) { view = "project"; render(); return; }
     if (view === "methodsManage") { view = "project"; render(); return; }
     if (view === "uusiKohde") { window.location.href = "index.html"; return; }
     return ALK.navBack();
@@ -285,15 +296,14 @@
     return dd;
   }
   function lisaaToimintoja(muokkaus) {
-    const yp = isAdminUser(), k = T().d();
+    const yp = isAdminUser();
     const dd = el(`<details class="card more-menu"><summary>Lisää toimintoja</summary><div class="more-body">
-      ${muokkaus ? "" : '<button type="button" class="btn btn-outline btn-block" data-a="pohja">🗺 Pohjakuvan merkinnät</button><button type="button" class="btn btn-outline btn-block" data-a="lampo">🌡 Lämpökuvaus' + (k.lampo.pisteet.length ? " (" + k.lampo.pisteet.length + ")" : "") + "</button>"}
+      ${muokkaus ? "" : '<button type="button" class="btn btn-outline btn-block" data-a="pohja">🗺 Pohjakuvan merkinnät</button>'}
       ${yp ? '<button type="button" class="btn btn-outline btn-block" data-a="menetelmat">⚙ Muokkaa menetelmiä</button>' : ""}
       <button type="button" class="btn btn-danger btn-block" data-a="poista" style="margin-top:10px">Poista kohde ja kaikki sen tiedot…</button></div></details>`);
     dd.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => {
       const a = b.dataset.a;
       if (a === "pohja") { view = "pohjaMerk"; render(); }
-      else if (a === "lampo") { view = "lampo"; render(); }
       else if (a === "menetelmat") { view = "methodsManage"; render(); }
       else if (a === "poista") poistaKohde();
     });
@@ -363,6 +373,8 @@
       if (pin && o.avaa) { const e = entries.find((x) => x.id === pin.dataset.e); if (e) o.avaa(e); return; }
       const lk = ev.target.closest("[data-lk]");
       if (lk && o.lk) { o.lk(lk.dataset.lk); return; }
+      const mir = ev.target.closest("[data-mir]");
+      if (mir && o.mir) { o.mir(mir.dataset.mir); return; }
       const b = cv.getBoundingClientRect();
       const x = Math.min(1, Math.max(0, (ev.clientX - b.left) / b.width)), y = Math.min(1, Math.max(0, (ev.clientY - b.top) / b.height));
       if (o.klik) o.klik({ x, y, sivu: res.pageNum, tila: T().tilaKohdassa(res.pageNum, x, y) });
@@ -427,6 +439,7 @@
         const q = s01(p.x, p.y); p.x = q[0]; p.y = q[1];
         if (p.suunta != null) p.suunta = (p.suunta + aste) % 360;
       });
+      (k.seuranta || []).forEach((x) => { if ((x.sivu || 1) === sivu && x.x != null) { const q = s01(x.x, x.y); x.x = q[0]; x.y = q[1]; } });
       (k.kerrokset || []).forEach((x) => { if (x.sivu === sivu && x.pohjoinen != null) x.pohjoinen = (x.pohjoinen + aste) % 360; });
       (planMarkup.shapes || []).forEach((sh) => { if (sh.page === sivu && Array.isArray(sh.pts)) sh.pts = sh.pts.map((pt) => spt(pt[0], pt[1])); });
       floorPlanBlob = blob;
@@ -484,6 +497,10 @@
           lisat.push({ id: "lk-" + a0.id, page: a0.sivu, type: "stamp", kind: "LK", num: n.length === 1 ? n[0] : (perakkain ? n[0] + "–" + n[n.length - 1] : n.join(",")), pts: [[x, y]], size: R, author: "Kenttälomake" });
         }
       }
+      if (window.KLSeuranta && (k.seuranta || []).some((x) => x.nro && x.x != null)) {
+        const doc = await getPdfDocument(alkup);
+        for (let s = 1; s <= doc.numPages; s++) lisat.push(...KLSeuranta.pdfMerkinnat(s, (await doc.getPage(s)).getViewport({ scale: 1 })));
+      }
       floorPlanBlob = suora; _pdfDocCache = null; _pdfDocCacheBlob = null;
       if (lisat.length) planMarkup.shapes = alkupMuodot.concat(lisat);
       await ALK.exportFloorPlanPdf();
@@ -533,7 +550,8 @@
   function kirjauksetKortti() {
     const k = T().d();
     const c = el(`<div class="card"><h2>Tehdyt kirjaukset <span class="badge">${entries.length}</span></h2></div>`);
-    if (!entries.length && !k.yleiskuvat.length) { c.appendChild(el('<div class="empty">Ei vielä kirjauksia.<br>Aloita alhaalta: ”+ Uusi kirjaus”.</div>')); return c; }
+    const seurRivi = window.KLSeuranta ? KLSeuranta.kohdeRivi() : null;
+    if (!entries.length && !k.yleiskuvat.length && !k.lampo.pisteet.length && !seurRivi) { c.appendChild(el('<div class="empty">Ei vielä kirjauksia.<br>Aloita alhaalta: ”+ Uusi kirjaus”.</div>')); return c; }
     entries.forEach((entry, idx) => {
       const m = T().menetelma(entry.methodId);
       const tark = T().tarkennus(entry);
@@ -561,6 +579,14 @@
       y.querySelector(".entry-main").onclick = () => { view = "yleiskuvat"; render(); };
       c.appendChild(y);
     }
+    if (k.lampo.pisteet.length) {
+      const lp = k.lampo, o = lp.olot || {};
+      const sub = lp.pisteet.length + (lp.pisteet.length === 1 ? " LK-merkintä" : " LK-merkintää") + (o.sisa && o.ulko ? " · sisä " + o.sisa + " °C, ulko " + o.ulko + " °C" : " · kuvausolosuhteet kirjaamatta");
+      const r = el(`<div class="entry-card kl-kirjaus kl-erikoisrivi"><div class="entry-main tappable" role="button" tabindex="0"><div class="entry-title">🌡 Lämpökuvaus</div><div class="entry-sub">${esc(sub)}</div></div></div>`);
+      r.querySelector(".entry-main").onclick = () => { view = "lampo"; render(); };
+      c.appendChild(r);
+    }
+    if (seurRivi) c.appendChild(seurRivi);
     return c;
   }
 
@@ -587,7 +613,8 @@
     const yk = el('<button type="button" class="kl-yk-nappi"><span class="i">📷</span><span><b>Yleiskuva</b><small>Julkisivut ja tilojen yleisnäkymät, ei kirjaukseen</small></span></button>');
     yk.onclick = () => { kameraKirjaus = { yk: true, sijainti: { tilaId: esivalinta.tilaId || null } }; view = "kamera"; render(); };
     app.appendChild(yk);
-    const kohdat = studyPlan.items.filter((it) => it.method && !it.skip && METHODS.some((m) => m.id === it.method));
+    app.appendChild(erikoisNappi("lampokuvaus")); app.appendChild(erikoisNappi("seuranta"));
+    const kohdat = studyPlan.items.filter((it) => it.method && !it.skip && (METHODS.some((m) => m.id === it.method) || it.method === "seuranta"));
     if (kohdat.length) {
       app.appendChild(el('<div class="section-label">Tutkimussuunnitelmasta</div>'));
       const avoimet = kohdat.filter((it) => studyItemCount(it) < it.target), tehdyt = kohdat.filter((it) => studyItemCount(it) >= it.target);
@@ -610,6 +637,7 @@
       tulos.innerHTML = "";
       if (!inp.value.trim()) { const b = el('<button type="button" class="btn btn-ghost btn-block">Näytä kaikki menetelmät (' + METHODS.length + ")</button>"); b.onclick = () => { tulos.innerHTML = ""; METHODS.forEach((m) => tulos.appendChild(mRivi(m))); }; tulos.appendChild(b); return; }
       const l = haeMenetelma(inp.value);
+      if (/seuran|olosuh|logger|mir\b|mir\d|paine-?ero|mittalait/i.test(inp.value)) tulos.appendChild(erikoisNappi("seuranta"));
       if (!l.length) tulos.appendChild(el('<div class="hint">Ei osumia. Valitse ”Muu menetelmä”, jos menetelmää ei ole listalla.</div>'));
       (l.length ? l : METHODS.filter((m) => m.id === "muu")).forEach((m) => tulos.appendChild(mRivi(m)));
     };
@@ -617,9 +645,29 @@
     inp.onkeydown = (e) => { if (e.key === "Enter") { const f = tulos.querySelector(".kl-mrivi"); if (f) { e.preventDefault(); f.click(); } } };
     paivita();
   }
+  /* Lämpökuvaus ja olosuhdeseuranta ovat omia näkymiään, eivät tavallisia kirjauksia (2.8) */
+  function erikoisNappi(id) {
+    const k = T().d(), n = id === "lampokuvaus" ? k.lampo.pisteet.length : (window.KLSeuranta ? KLSeuranta.maara() : 0);
+    const tiedot = id === "lampokuvaus"
+      ? { i: "🌡", t: "Lämpökuvaus", s: "Kuvauspaikat ja -suunnat pohjakuvaan (LK), kuvausolosuhteet" + (n ? " · " + n + " merkintää" : "") }
+      : { i: "📟", t: "Olosuhdeseuranta", s: "Mittalaitteet: tunnus, sijainti, paine-eron suunta ja kuva" + (n ? " · " + n + (n === 1 ? " laite" : " laitetta") : "") };
+    const b = el(`<button type="button" class="kl-yk-nappi kl-erikois"><span class="i">${tiedot.i}</span><span><b>${tiedot.t}</b><small>${esc(tiedot.s)}</small></span></button>`);
+    b.onclick = () => aloitaErikois(id);
+    return b;
+  }
+  function aloitaErikois(id) {
+    const esi = esivalinta; esivalinta = {};
+    if (id === "lampokuvaus") { view = "lampo"; render(); return; }
+    if (window.KLSeuranta) {
+      if (esi.marker || esi.tilaId) KLSeuranta.aloita({ sivu: esi.marker ? esi.marker.page : null, x: esi.marker ? esi.marker.x : null, y: esi.marker ? esi.marker.y : null, tilaId: esi.tilaId || null });
+      else if (KLSeuranta.maara()) { view = "seuranta"; render(); }
+      else KLSeuranta.aloita(null);
+    }
+  }
   function mRivi(m) { const b = el(`<button type="button" class="kl-mrivi"><span class="kl-mrivi-t"><b>${esc(m.name)}</b></span></button>`); b.onclick = () => aloita(m.id, null); return b; }
   /* Uusi kirjaus menetelmälle → kamera */
   async function aloita(methodId, kohtaId) {
+    if (methodId === "lampokuvaus" || methodId === "seuranta") { aloitaErikois(methodId); return; }
     if (!(await confirmReplacePendingDraft())) return;
     const values = {};
     const avoimet = studyOpenFor(methodId);
@@ -902,7 +950,7 @@
     if (!kesken.length && !perus.length && entries.length) app.appendChild(el('<div class="card" style="background:#eef6ee;border-color:#cfe3cf">✓ Ei puutteita. Aineisto on valmis vietäväksi.</div>'));
     footer.innerHTML = '<button type="button" class="btn btn-primary btn-block" id="klVie">⬇ Vie raportointipaketti (ZIP)</button>';
     footer.querySelector("#klVie").onclick = async () => {
-      if (!entries.length && !k.yleiskuvat.length && !k.muistio.length && !k.lampo.pisteet.length) { toast("Kohteessa ei ole vielä kirjauksia"); return; }
+      if (!entries.length && !k.yleiskuvat.length && !k.muistio.length && !k.lampo.pisteet.length && !(window.KLSeuranta && KLSeuranta.maara())) { toast("Kohteessa ei ole vielä kirjauksia"); return; }
       if (window.KLVienti) await KLVienti.vie();
     };
   }

@@ -63,6 +63,12 @@
       if (blob) yk.push({ id: y.id, blob, tilaId: y.tilaId || null, aika: y.aika || null }); else puuttuvat.push(y.tiedosto);
     }
     kl.yleiskuvat = yk;
+    // Olosuhdeseurannan mittalaitteiden sijoittelukuvat (2.8)
+    for (const x of kl.seuranta || []) {
+      const kuvat = [];
+      for (const kk of x.kuvat || []) { const blob = kk.tiedosto ? await tiedosto(zip, kk.tiedosto) : null; if (blob) kuvat.push({ id: kk.id, blob }); else if (kk.tiedosto) puuttuvat.push(kk.tiedosto); }
+      x.kuvat = kuvat;
+    }
     kl.alustettu = true; kl.muokkaus = false;
     const project = Object.assign({}, k.project || {}, { kl });
     const id = window.SubmissionSync && SubmissionSync.newId ? SubmissionSync.newId() : "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10);
