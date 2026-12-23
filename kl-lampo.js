@@ -68,18 +68,7 @@
       const c = el(`<div class="card kl-lampo-pk"><div class="kl-lk-ohje"><span>${ohje}</span>${odottaaSuuntaa ? '<button type="button" class="btn btn-ghost btn-sm" data-ohita>Ohita suunta</button>' : viimeisin ? '<button type="button" class="btn btn-outline btn-sm" data-sama>＋ Samasta kohdasta kuin LK' + viimeisin.nro + "</button>" : ""}</div>
         <div class="kl-sivut"></div><div class="kl-pk-host"></div></div>`);
       app.appendChild(c);
-      const lisa = (s) => {
-        let html = "";
-        ryhmat(lp.pisteet.filter((p) => (p.sivu || 1) === s && p.x != null)).forEach((jasenet, avain) => {
-          const a = jasenet[0], monta = jasenet.length > 1;
-          jasenet.forEach((p) => {
-            if (p.suunta == null) return;
-            html += '<span class="kl-lk-nuoli" style="left:' + (a.x * 100) + "%;top:" + (a.y * 100) + "%;--a:" + (p.suunta - 90).toFixed(1) + 'deg">' + (monta ? '<i style="--a:' + (p.suunta - 90).toFixed(1) + 'deg">' + p.nro + "</i>" : "") + "</span>";
-          });
-          html += '<button type="button" class="kl-lk' + (odottaaSuuntaa && jasenet.includes(odottaaSuuntaa) ? " kl-lk-odottaa" : "") + '" data-lk="' + esc(avain) + '" style="left:' + (a.x * 100) + "%;top:" + (a.y * 100) + '%">' + esc(ryhmaNimi(jasenet)) + "</button>";
-        });
-        return html;
-      };
+      const lisa = (s) => merkitHtml(s, odottaaSuuntaa);
       const host = c.querySelector(".kl-pk-host");
       KLNakymat.piirraPohja(host, { sivu, pinnit: false, lisa, zoom: "lampo", korkeus: Math.max(280, Math.round(window.innerHeight * 0.6)),
         lk: (avain) => avaaRyhma(ryhmat(lp.pisteet).get(avain) || []),
@@ -155,5 +144,18 @@
     ov.querySelector("[data-uusi]").onclick = () => { tallennaKentat(); ov.remove(); uusiSamasta(p); };
     ov.querySelector("[data-p]").onclick = async () => { ov.remove(); if (await AppUI.confirm({ title: "Poistetaanko LK" + p.nro + "?", text: "Merkintä poistetaan pohjakuvasta.", ok: "Poista", cancel: "Peruuta", danger: true })) { lp.pisteet = lp.pisteet.filter((x) => x !== p); scheduleAutosave(); render(); } };
   }
-  window.KLLampo = { nakyma, ryhmat, ryhmaNimi };
+  /* LK-merkit nuolineen pohjakuvaan (lämpökuvausnäkymä ja kohdesivun pohjakuva) */
+  function merkitHtml(s, odottaa) {
+    let html = "";
+    ryhmat(T().d().lampo.pisteet.filter((p) => (p.sivu || 1) === s && p.x != null)).forEach((jasenet, avain) => {
+      const a = jasenet[0], monta = jasenet.length > 1;
+      jasenet.forEach((p) => {
+        if (p.suunta == null) return;
+        html += '<span class="kl-lk-nuoli" style="left:' + (a.x * 100) + "%;top:" + (a.y * 100) + "%;--a:" + (p.suunta - 90).toFixed(1) + 'deg">' + (monta ? '<i style="--a:' + (p.suunta - 90).toFixed(1) + 'deg">' + p.nro + "</i>" : "") + "</span>";
+      });
+      html += '<button type="button" class="kl-lk' + (odottaa && jasenet.includes(odottaa) ? " kl-lk-odottaa" : "") + '" data-lk="' + esc(avain) + '" style="left:' + (a.x * 100) + "%;top:" + (a.y * 100) + '%">' + esc(ryhmaNimi(jasenet)) + "</button>";
+    });
+    return html;
+  }
+  window.KLLampo = { nakyma, ryhmat, ryhmaNimi, merkitHtml };
 })();

@@ -1,4 +1,14 @@
-# PBM Kenttälomake 2.8 (17.12.2026)
+# PBM Kenttälomake 2.8.2 (23.12.2026)
+
+## Muutokset versioon 2.8.2: menetelmien siirto laitteelta toiselle
+
+- **Oma menetelmä voittaa Kirjurin version.** Kirjurin menetelmää ei lisätä, jos laitteella on jo saman niminen Kenttälomakkeen menetelmä.
+- **Menetelmät-sivulla Vie menetelmät ja Tuo menetelmät.** Menetelmät tallentuvat vain laitteelle, joten ne siirretään tiedostona. Tuonnissa tiedoston menetelmä korvaa saman tunnisteen tai saman nimisen menetelmän (myös Kirjurista lisätyn), uudet lisätään ja laitteen muut menetelmät säilyvät. Korvattavan menetelmän tunniste säilyy, joten vanhat kirjaukset aukeavat. Ennen tuontia näytetään, mitä korvataan ja mitä lisätään. Tuonti hyväksyy myös aloitussivun lomakepohjien varmuuskopion.
+
+
+## Muutokset versioon 2.8
+
+- **Kohdesivun pohjakuvassa näkyvät kaikki merkinnät:** kirjausten numerot, lämpökuvien LK-merkit kuvaussuuntineen ja olosuhdeseurannan mittalaitteet (MIR). Sama myös *Suurenna*-näkymässä. LK-merkin napautus avaa lämpökuvauksen ja MIR-merkin napautus kyseisen mittalaitteen.
 
 ## Muutokset versioon 2.7: lämpökuvaus ja olosuhdeseuranta Uusi kirjaus -valintaan
 

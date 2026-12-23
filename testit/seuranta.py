@@ -67,6 +67,20 @@ async def main():
         await pg.evaluate("view='project';render()"); await pg.wait_for_timeout(1000)
         print("kohdesivun rivit 2:", await pg.evaluate("[...document.querySelectorAll('.kl-erikoisrivi .entry-title')].map(x=>x.textContent)"))
         await pg.screenshot(path=OUT+"/s3_kohde.png", full_page=True)
+        # kohdesivun pohjakuvassa kaikki merkinnät
+        print("kohdesivun pohjakuva:", await pg.evaluate("[...document.querySelectorAll('.kl-pk .kl-lk, .kl-pk .kl-mir, .kl-pk .kl-lk-nuoli')].map(x=>x.className.split(' ')[0]+':'+x.textContent)"))
+        await pg.locator(".kl-pk .kl-pkz").scroll_into_view_if_needed()
+        for i in range(3): await pg.click(".kl-pk .kl-zctl [data-z=in]"); await pg.wait_for_timeout(250)
+        await pg.wait_for_timeout(900); await pg.locator(".kl-pk").screenshot(path=OUT+"/s3b_kohde_pohja_zoom.png")
+        await pg.locator(".kl-pk .kl-mir", has_text="MIR30").click(); await pg.wait_for_timeout(700)
+        print("MIR-merkin napautus ->", await pg.evaluate("view"), await pg.evaluate("document.title || ''"))
+        await pg.evaluate("view='project';render()"); await pg.wait_for_timeout(1000)
+        await pg.click(".kl-pk [data-iso]"); await pg.wait_for_timeout(1800)
+        print("suurennus:", await pg.evaluate("[...document.querySelectorAll('.kl-iso-alue .kl-lk, .kl-iso-alue .kl-mir')].map(x=>x.textContent)"))
+        await pg.screenshot(path=OUT+"/s3c_iso.png")
+        await pg.locator(".kl-iso-alue .kl-lk").first.dispatch_event("click"); await pg.wait_for_timeout(900)
+        print("LK-merkin napautus ->", await pg.evaluate("view"), "iso auki:", await pg.locator(".kl-iso-alue").count())
+        await pg.evaluate("view='project';render()"); await pg.wait_for_timeout(1000)
         # tutkimussuunnitelman kohdat
         print("suunnitelma:", await pg.evaluate("(()=>{const a={id:'spx1',section:'T',method:'seuranta',text:'Olosuhdeseuranta',target:3,done:false,skip:false};const b={id:'spx2',section:'T',method:'lampokuvaus',text:'Lämpökuvaus',target:1,done:false,skip:false};studyPlan.items.push(a,b);return [studyItemCount(a),studyMethodName('seuranta'),studyItemCount(b)]})()"))
         # PDF ja paketti

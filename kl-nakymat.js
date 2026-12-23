@@ -56,6 +56,14 @@
       return ALK.studyItemCount(it);
     };
     studyMethodName = function (id) { return id === "seuranta" ? "Olosuhdeseuranta" : ALK.studyMethodName(id); };
+    // Menetelmät-sivulle menetelmien vienti ja tuonti laitteelta toiselle (2.8.2)
+    ALK.renderMethodsManageCard = renderMethodsManageCard;
+    renderMethodsManageCard = function () {
+      const w = document.createElement("div");
+      w.appendChild(ALK.renderMethodsManageCard());
+      if (window.KLMSiirto) w.appendChild(KLMSiirto.kortti());
+      return w;
+    };
     renderEntriesCard = kirjauksetKortti;
     renderAttachmentsCard = liitteetKortti;
     if (window.KLTaidot) KLTaidot.tallennaMenetelmaTiivis();
@@ -385,13 +393,17 @@
   function pohjakuvaKortti() {
     const k = T().d();
     const c = el(`<div class="card kl-pk"><h2 style="margin-bottom:6px">Pohjakuva <span class="kl-pk-napit"><button type="button" class="btn btn-sm btn-outline" data-kaanna aria-label="Käännä pohjakuvaa">↻ Käännä</button><button type="button" class="btn btn-sm btn-outline" data-iso aria-label="Suurenna pohjakuva">⤢ Suurenna</button></span></h2><div class="kl-sivut"></div><div class="kl-pk-host"></div>
-      <div class="hint">Napauta tilaa, niin uusi kirjaus tulee siihen kohtaan.</div>
+      <div class="hint">Napauta tilaa, niin uusi kirjaus tulee siihen kohtaan. Merkinnän napautus avaa sen.</div>
       <button type="button" class="btn btn-outline btn-block" data-piirra style="margin-top:8px">✏ Piirrä ja merkitse${planMarkup.shapes.length ? " (" + planMarkup.shapes.length + ")" : ""}</button>
       <button type="button" class="btn btn-outline btn-block" data-pdf style="margin-top:8px">⬇ Pohjakuva merkintöineen (PDF)</button></div>`);
     const host = c.querySelector(".kl-pk-host");
     const klik = (p) => uusiKohtaan(p);
     const avaa = (e) => { editingEntry = e; editingIsNew = false; view = "entryForm"; render(); };
-    const piirra = () => piirraPohja(host, { sivu: pkSivu, klik, avaa, zoom: "kohde" }).then((res) => {
+    // Kaikki merkinnät näkyviin: kirjaukset, lämpökuvien LK-merkit ja olosuhdeseurannan laitteet (2.8)
+    const lisa = (s) => (window.KLLampo ? KLLampo.merkitHtml(s) : "") + (window.KLSeuranta ? KLSeuranta.merkitHtml(s) : "");
+    const lk = () => { view = "lampo"; render(); };
+    const mir = (id) => KLSeuranta.avaa(id);
+    const piirra = () => piirraPohja(host, { sivu: pkSivu, klik, avaa, lisa, lk, mir, zoom: "kohde" }).then((res) => {
       if (!res) return;
       const sv = c.querySelector(".kl-sivut");
       if (res.numPages > 1) {
@@ -401,7 +413,7 @@
     });
     requestAnimationFrame(piirra);
     c.querySelector("[data-piirra]").onclick = async () => { floorPlanPreviewPage = pkSivu; await openPlanMarkup(); };
-    c.querySelector("[data-iso]").onclick = () => isoPohja({ sivu: pkSivu, klik, avaa, otsikko: "Napauta kohtaa, johon kirjaus tulee" });
+    c.querySelector("[data-iso]").onclick = () => isoPohja({ sivu: pkSivu, klik, avaa, lisa, lk, mir, otsikko: "Napauta kohtaa, johon kirjaus tulee" });
     c.querySelector("[data-kaanna]").onclick = () => kaantoValikko(pkSivu);
     c.querySelector("[data-pdf]").onclick = async (ev) => { const b = ev.currentTarget; b.disabled = true; try { await exportFloorPlanPdf(); } finally { b.disabled = false; } };
     void k;
@@ -530,7 +542,8 @@
     requestAnimationFrame(async () => {
       let leveys = alue.clientWidth - 8;
       try { const doc = await getPdfDocument(floorPlanBlob), vp = (await doc.getPage(o.sivu || 1)).getViewport({ scale: 1 }); leveys = Math.min(leveys, Math.round((alue.clientHeight - 8) * vp.width / vp.height)); } catch (e) { /* oletusleveys */ }
-      const oo = Object.assign({}, o, { leveys: Math.max(200, leveys), zoom: "iso", klik: (p) => { sulje(); o.klik && o.klik(p); }, avaa: (e) => { sulje(); o.avaa && o.avaa(e); } });
+      const oo = Object.assign({}, o, { leveys: Math.max(200, leveys), zoom: "iso", klik: (p) => { sulje(); o.klik && o.klik(p); }, avaa: (e) => { sulje(); o.avaa && o.avaa(e); },
+        lk: o.lk ? (a) => { sulje(); o.lk(a); } : null, mir: o.mir ? (id) => { sulje(); o.mir(id); } : null });
       const res = await piirraPohja(host, oo);
       if (!oo.zoomApi || !res) return;
       if (o.alkuZoom) oo.zoomApi.kohdista(o.alkuZoom.x, o.alkuZoom.y, o.alkuZoom.z || 2.5);

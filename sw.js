@@ -3,14 +3,14 @@
    - Kirjastot (lib/: jszip, pdf.js, pdf-lib, tekstintunnistus): välimuisti ensin.
      Ne ovat sovelluksen mukana, joten CDN:ää ei tarvita (versio 2.0).
    - Tekstintunnistuksen kielidata (lib/tessdata, n. 25 Mt) haetaan ensimmäisellä käyttökerralla. */
-const CACHE = "kenttalomake-v2-8-0";
+const CACHE = "kenttalomake-v2-8-2";
 const SHELL = [
   "./", "index.html", "kenttalomake.html", "form.html", "editor.html",
   "style-editor.html", "styles.css", "auth-gate.js", "submission-sync.js", "users.js",
   "form-common.js", "form-runtime.js", "editor-runtime.js", "style-editor-runtime.js",
   "docx-style-engine.js", "raporttipohjat.html", "report-template-engine.js", "report-templates.js",
   "ui-kit.js", "plan-markup.js", "kenttalomake-mobile.css", "pbm-logo.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "manifest.webmanifest", "lukulaite-ocr.js", "formula.js",
-  "kl2.css", "kl-silta.js", "kl-menetelmat.js", "kl-tiedot.js", "kl-nakymat.js", "kl-kamera.js", "kl-lampo.js", "kl-seuranta.js", "kl-vienti.js", "kl-zoom.js", "kl-varmistus.js", "kl-palautus.js", "kl-pohjakuva.js", "kl-taidot.js", "taidot.html",
+  "kl2.css", "kl-silta.js", "kl-menetelmat.js", "kl-tiedot.js", "kl-nakymat.js", "kl-kamera.js", "kl-lampo.js", "kl-seuranta.js", "kl-msiirto.js", "kl-vienti.js", "kl-zoom.js", "kl-varmistus.js", "kl-palautus.js", "kl-pohjakuva.js", "kl-taidot.js", "taidot.html",
   "kirjuri/vocab.js", "kirjuri/camera.js", "kirjuri/dictation.js", "kirjuri/fieldfill.js", "kirjuri/meter.js",
   "lomakepohjat-oletus.js", "kuntoarvio-talo2000_def.js", "kuntoarvio.html", "kuntotarkastus.html", "kuntoarvio-talo2000.html",
   "lib/jszip.min.js", "lib/pdf.min.js", "lib/pdf.worker.min.js", "lib/pdf-lib.min.js",

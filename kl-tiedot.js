@@ -58,7 +58,8 @@
     const lisa = window.KL_KIRJURIN_MENETELMAT || [];
     lisa.forEach((m) => { if (!DEFAULT_METHODS.some((x) => x.id === m.id)) DEFAULT_METHODS.push(JSON.parse(JSON.stringify(m))); });
     let jo = []; try { jo = JSON.parse(localStorage.getItem(LISATTY) || "[]"); } catch (e) { jo = []; }
-    const uudet = lisa.filter((m) => !jo.includes(m.id) && !METHODS.some((x) => x.id === m.id));
+    // Kenttälomakkeen oma saman niminen menetelmä voittaa: Kirjurin versiota ei lisätä sen rinnalle (2.8.2)
+    const uudet = lisa.filter((m) => !jo.includes(m.id) && !METHODS.some((x) => x.id === m.id || (norm(x.name) && norm(x.name) === norm(m.name))));
     if (uudet.length) {
       METHODS = METHODS.concat(JSON.parse(JSON.stringify(uudet)));
       try { localStorage.setItem(METHODS_STORAGE_KEY, JSON.stringify(METHODS)); } catch (e) { /* ohita */ }
