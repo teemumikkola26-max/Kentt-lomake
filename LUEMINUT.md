@@ -1,4 +1,13 @@
-# PBM Kenttälomake 2.8.2 (23.12.2026)
+# PBM Kenttälomake 2.9 (23.12.2026)
+
+## Muutokset versioon 2.9: PBM:n menetelmät oletuksiksi
+
+- **Oletusmenetelmät ovat PBM:n menetelmät** (10 kpl, vanhasta Kenttälomakkeesta): Aistinvarainen tarkastelu, Pintakosteuskartoitus, Rakenteen suht. kosteus (RH), Merkkiainekoe, Näytteenotto, Rakenneavaus, Ilmamäärämittaus, Vetokoe, Muu menetelmä ja Märkätilakartoitus. Niiden perään tulevat Kirjurin menetelmät, joille ei ole samannimistä PBM:n menetelmää (12 kpl). Uusi laite saa listan suoraan, eikä menetelmiä tarvitse tuoda.
+- **Laitteet, joilla on aiemman version lista, päivittyvät kerran käynnistyksessä.** Muokkaamattomat vanhat oletukset vaihdetaan PBM:n versioihin ja puuttuvat PBM:n menetelmät lisätään. Tutkijan itse muokkaamiin menetelmiin ei kosketa. Vanha Lämpökuvaus- ja Muu-menetelmä sekä Kirjurin Ilmamäärämittaus ja Vetokoe poistetaan vain, jos niitä ei ole käytetty yhdessäkään kohteessa.
+- **Menetelmien ohje-PDF:t sovelluksen mukana** (kansio `ohjeet/`, luettelo `ohjeet/LUEMINUT.txt`). Ohjepainike näkyy kentällä vasta, kun PDF on lisätty. Ohje tallentuu laitteelle ensimmäisellä käynnistyksellä, joten se aukeaa myös ilman verkkoa.
+- Oletukset rakennetaan tiedostosta `tyokalut/pbm-menetelmat.json` komennolla `node tyokalut/oletukset.js` (tulos `kl-oletukset.js`).
+- Muu menetelmä, Vetokoe ja Ilmamäärämittaus tunnistetaan lähtötietopaketista ja haussa nimen perusteella. Paine-eromittaus menee lähtötietopaketista Muu menetelmä -kohdaksi nimellä Paine-eromittaus.
+
 
 ## Muutokset versioon 2.8.2: menetelmien siirto laitteelta toiselle
 

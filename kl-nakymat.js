@@ -29,6 +29,8 @@
   /* ---------- Asennus ---------- */
   function asenna() {
     T().taydennaMenetelmat();
+    // Käyttämättömät vanhat oletukset ja Kirjurin kaksoiskappaleet pois (2.9)
+    T().siivoaOletukset().then((ch) => { if (ch && ["methodsManage", "methodSelect", "project"].includes(view)) render(); }).catch(() => {});
     ALK.renderView = _renderView; ALK.navBack = navBack; ALK.loadState = loadState; ALK.startEntryForPlanItem = startEntryForPlanItem;
     ALK.saveEntryForm = saveEntryForm;
     _renderView = renderView;
@@ -652,7 +654,7 @@
       const l = haeMenetelma(inp.value);
       if (/seuran|olosuh|logger|mir\b|mir\d|paine-?ero|mittalait/i.test(inp.value)) tulos.appendChild(erikoisNappi("seuranta"));
       if (!l.length) tulos.appendChild(el('<div class="hint">Ei osumia. Valitse ”Muu menetelmä”, jos menetelmää ei ole listalla.</div>'));
-      (l.length ? l : METHODS.filter((m) => m.id === "muu")).forEach((m) => tulos.appendChild(mRivi(m)));
+      (l.length ? l : METHODS.filter((m) => m.id === T().muuId())).forEach((m) => tulos.appendChild(mRivi(m)));
     };
     inp.oninput = paivita;
     inp.onkeydown = (e) => { if (e.key === "Enter") { const f = tulos.querySelector(".kl-mrivi"); if (f) { e.preventDefault(); f.click(); } } };

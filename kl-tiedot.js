@@ -52,14 +52,74 @@
   }
   const raporttiNimi = (id) => { const r = RAPORTIT.find((x) => x.id === id); return r ? r.nimi : ""; };
 
-  /* ---------- Menetelmät: omat + Kirjurista puuttuvat ---------- */
+  /* ---------- Menetelmät: PBM:n oletukset + Kirjurista puuttuvat ---------- */
   const LISATTY = "kl2.menetelmat.lisatty";
+  const OLETUKSET_PAIVITETTY = "kl2.oletukset.v29";
+  const sormenjalki = (m) => { const s = JSON.stringify({ id: m.id, name: m.name, short: m.short, fields: m.fields }); let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); };
+  const kirjurinVersio = (m) => (window.KL_KIRJURIN_MENETELMAT || []).find((k) => k.id === m.id) || null;
+  const vanhaOletus = (m) => { const V = window.KL_VANHAT_OLETUKSET || {}; return !!V[m.id] && V[m.id] === sormenjalki(m); };
+  const muokkaamatonKirjuri = (m) => { const k = kirjurinVersio(m); return !!k && sormenjalki(k) === sormenjalki(m); };
+  let poistoEhdokkaat = [];
+
+  /* Laitteella on aiemman version lista: muokkaamattomat vanhat oletukset vaihdetaan PBM:n menetelmiin,
+     puuttuvat PBM:n menetelmät lisätään. Tutkijan itse muokkaamiin menetelmiin ei kosketa. (2.9) */
+  function paivitaOletukset() {
+    let tehty = null; try { tehty = localStorage.getItem(OLETUKSET_PAIVITETTY); } catch (e) { tehty = "1"; }
+    if (tehty) return false;
+    let tallessa = null; try { tallessa = localStorage.getItem(METHODS_STORAGE_KEY); } catch (e) { tallessa = null; }
+    const merkitse = () => { try { localStorage.setItem(OLETUKSET_PAIVITETTY, "1"); } catch (e) { /* ohita */ } };
+    if (!tallessa) { merkitse(); return false; }   // uusi laite: oletukset ovat jo PBM:n menetelmät
+    const N = DEFAULT_METHODS.filter((m) => (window.KL_OLETUSMENETELMAT || []).some((x) => x.id === m.id));
+    const nimet = new Set(N.map((m) => norm(m.name)));
+    const automaattinen = (m) => vanhaOletus(m) || muokkaamatonKirjuri(m);
+    let muutos = false;
+    const lista = METHODS.slice();
+    N.forEach((n) => {
+      const i = lista.findIndex((m) => m.id === n.id);
+      if (i >= 0) { if (vanhaOletus(lista[i])) { lista[i] = JSON.parse(JSON.stringify(n)); muutos = true; } return; }
+      if (lista.some((m) => norm(m.name) === norm(n.name) && !automaattinen(m))) return;   // tutkijan oma samanniminen
+      lista.push(JSON.parse(JSON.stringify(n))); muutos = true;
+    });
+    // PBM:n menetelmät ensin samassa järjestyksessä kuin oletuksissa
+    const jarj = (m) => { const k = N.findIndex((n) => n.id === m.id); return k < 0 ? N.length : k; };
+    const jarjestetty = lista.map((m, i) => [m, i]).sort((a, b) => jarj(a[0]) - jarj(b[0]) || a[1] - b[1]).map((x) => x[0]);
+    if (jarjestetty.some((m, i) => m !== METHODS[i]) || jarjestetty.length !== METHODS.length) muutos = true;
+    METHODS = jarjestetty;
+    // Muokkaamattomat vanhat oletukset ja Kirjurin kaksoiskappaleet poistetaan, jos niitä ei ole käytetty (siivoaOletukset)
+    poistoEhdokkaat = METHODS.filter((m) => !N.some((n) => n.id === m.id) && (vanhaOletus(m) || (muokkaamatonKirjuri(m) && nimet.has(norm(m.name))))).map((m) => m.id);
+    if (muutos) { try { localStorage.setItem(METHODS_STORAGE_KEY, JSON.stringify(METHODS)); } catch (e) { /* ohita */ } }
+    if (!poistoEhdokkaat.length) merkitse();
+    return muutos;
+  }
+  async function siivoaOletukset() {
+    if (!poistoEhdokkaat.length) return false;
+    const ehd = poistoEhdokkaat; poistoEhdokkaat = [];
+    let kaytetyt;
+    try {
+      if (!window.PaikallinenTallennus) throw new Error("ei tallennusta");
+      const rivit = await window.PaikallinenTallennus.lueTaulu("submissions");
+      kaytetyt = new Set();
+      const lisaa = (lst) => (lst || []).forEach((e) => { if (e && e.methodId) kaytetyt.add(e.methodId); });
+      rivit.forEach((r) => lisaa(r && r.data && r.data.entries));
+      lisaa(typeof entries !== "undefined" ? entries : []);
+      (typeof studyPlan !== "undefined" && studyPlan && studyPlan.items || []).forEach((it) => kaytetyt.add(it.method));
+    } catch (e) { return false; }   // käyttöä ei voitu tarkistaa: ei poisteta mitään
+    const pois = ehd.filter((id) => !kaytetyt.has(id));
+    try { localStorage.setItem(OLETUKSET_PAIVITETTY, "1"); } catch (e) { /* ohita */ }
+    if (!pois.length) return false;
+    METHODS = METHODS.filter((m) => !pois.includes(m.id));
+    try { localStorage.setItem(METHODS_STORAGE_KEY, JSON.stringify(METHODS)); } catch (e) { /* ohita */ }
+    return true;
+  }
+
   function taydennaMenetelmat() {
+    paivitaOletukset();
     const lisa = window.KL_KIRJURIN_MENETELMAT || [];
-    lisa.forEach((m) => { if (!DEFAULT_METHODS.some((x) => x.id === m.id)) DEFAULT_METHODS.push(JSON.parse(JSON.stringify(m))); });
     let jo = []; try { jo = JSON.parse(localStorage.getItem(LISATTY) || "[]"); } catch (e) { jo = []; }
     // Kenttälomakkeen oma saman niminen menetelmä voittaa: Kirjurin versiota ei lisätä sen rinnalle (2.8.2)
-    const uudet = lisa.filter((m) => !jo.includes(m.id) && !METHODS.some((x) => x.id === m.id || (norm(x.name) && norm(x.name) === norm(m.name))));
+    const sama = (lst, m) => lst.some((x) => x.id === m.id || (norm(x.name) && norm(x.name) === norm(m.name)));
+    lisa.forEach((m) => { if (!sama(DEFAULT_METHODS, m)) DEFAULT_METHODS.push(JSON.parse(JSON.stringify(m))); });
+    const uudet = lisa.filter((m) => !jo.includes(m.id) && !sama(METHODS, m));
     if (uudet.length) {
       METHODS = METHODS.concat(JSON.parse(JSON.stringify(uudet)));
       try { localStorage.setItem(METHODS_STORAGE_KEY, JSON.stringify(METHODS)); } catch (e) { /* ohita */ }
@@ -67,19 +127,33 @@
     // Kerran lisättyä ei lisätä uudelleen, vaikka tutkija poistaisi sen
     try { localStorage.setItem(LISATTY, JSON.stringify(Array.from(new Set(jo.concat(lisa.map((m) => m.id)))))); } catch (e) { /* ohita */ }
   }
-  /* Kirjurin / lähtötietopaketin menetelmätunnus Kenttälomakkeen menetelmäksi */
-  const VASTAAVA = { paine: "iv", painesuhde: "iv" };
+  /* Kirjurin / lähtötietopaketin menetelmätunnus Kenttälomakkeen menetelmäksi: ensin tunnus, sitten nimi (2.9) */
+  const NIMET = {
+    muu: ["muu menetelmä", "muu"], iv: ["ilmamäärämittaus", "iv / painesuhdemittaus"], ilmamaara: ["ilmamäärämittaus"],
+    vetokoe: ["vetokoe", "vetokokeet"], nayte: ["näytteenotto", "näyte"], pintakosteus: ["pintakosteuskartoitus", "pintakosteus kartoitus", "pintakosteuden mittaus"],
+    paine: ["paine-eromittaus", "painesuhdemittaus", "iv / painesuhdemittaus"], markatila: ["märkätilakartoitus"], avaus: ["rakenneavaus"], aisti: ["aistinvarainen tarkastelu"],
+    rh: ["rakenteen suht. kosteus (rh)", "rakenteen rh-mittaus"], merkkiaine: ["merkkiainekoe"]
+  };
+  const NAYTTONIMI = { paine: "Paine-eromittaus" };
+  function ratkaise(id) {
+    if (!id) return null;
+    if (METHODS.some((m) => m.id === id)) return id;
+    const n = NIMET[id] || [];
+    const x = METHODS.find((m) => n.includes(norm(m.name)));
+    return x ? x.id : null;
+  }
+  const muuId = () => ratkaise("muu");
   function menetelmaPaketista(mid, nimi) {
     // Olosuhdeseuranta on oma näkymänsä eikä tavallinen menetelmä (2.8)
     if (mid === "seuranta" || /olosuhdeseuran|olosuhdemittau|seurantamittau|pitkäaikaisseuran|olosuhteiden seuran/.test(norm(nimi || mid))) return "seuranta";
-    const id = VASTAAVA[mid] || mid;
-    if (METHODS.some((m) => m.id === id)) return id;
-    const n = norm(nimi || mid);
+    const r = ratkaise(mid);
+    if (r) return r;
+    const n = norm(NAYTTONIMI[mid] || nimi || mid);
     const x = METHODS.find((m) => norm(m.name) === n || norm(m.short) === n || norm(m.name).startsWith(n));
     return x ? x.id : null;
   }
   const menetelma = (id) => METHODS.find((m) => m.id === id) || null;
-  const sanasto = (id) => { const S = window.KL_SANASTO || {}; return S[id] || S[Object.keys(VASTAAVA).find((k) => VASTAAVA[k] === id)] || []; };
+  const sanasto = (id) => { const S = window.KL_SANASTO || {}; return S[id] || S[Object.keys(S).find((k) => ratkaise(k) === id)] || []; };
 
   /* ---------- Tilat ---------- */
   const tila = (id) => d().tilat.find((t) => t.id === id) || null;
@@ -135,8 +209,9 @@
   }
   function tarkennus(e) {
     const v = e.values || {};
-    if (e.methodId === "nayte") return [v.tyyppi, v.materiaali].filter(Boolean).join(", ");
-    if (e.methodId === "muu") return v.nimi || rakenne(e);
+    const m = menetelma(e.methodId), kentta = (re) => { const f = m && (m.fields || []).find((x) => re.test(String(x.label || "")) && v[x.id] != null && String(v[x.id]).trim() && typeof v[x.id] !== "object"); return f ? String(v[f.id]).trim() : ""; };
+    if (e.methodId === ratkaise("nayte")) return [v.tyyppi, v.materiaali || kentta(/^materiaali/i)].filter(Boolean).join(", ");
+    if (e.methodId === muuId()) return v.nimi || kentta(/menetelmän nimi/i) || rakenne(e);
     return rakenne(e);
   }
   function otsikko(e) {
@@ -328,10 +403,10 @@
     else if (ra && ra !== k.raportti) ohita("Raporttityyppi", raporttiNimi(ra), (varma(r) ? "" : "Paketissa epävarma. ") + lahde(r), { t: "raportti", id: ra, lahde: lahde(r) });
     // Tutkimussuunnitelma tarkistuslistaksi
     (j.suunnitelma || []).forEach((p) => {
-      const mid = menetelmaPaketista(p.menetelma, p.menetelma) || "muu";
+      const mid = menetelmaPaketista(p.menetelma, NAYTTONIMI[p.menetelma] || p.menetelma) || muuId() || "muu";
       const vaihe = parseInt(p.vaihe, 10) || 1;
       const kuvaus = [String(p.kuvaus || "").trim(), String(p.tila || "").trim()].filter(Boolean).join(", ");
-      const nimi = mid === "muu" && !menetelma(p.menetelma) ? String(p.menetelma || "Muu") : studyMethodName(mid);
+      const nimi = mid === muuId() && p.menetelma !== mid && !NIMET.muu.includes(norm(p.menetelma)) ? String(NAYTTONIMI[p.menetelma] || p.menetelma || "Muu") : studyMethodName(mid);
       const section = vaihe > 1 ? "Vaihe " + vaihe + ", tarvittaessa" + (p.ehto ? " (" + p.ehto + ")" : "") : "Tutkimussuunnitelma";
       const lisaa = (method, text, target) => {
         if (studyPlan.items.some((it) => it.method === method && norm(it.text) === norm(text))) return;
@@ -339,7 +414,7 @@
         touchStudyItem(ni); studyPlan.items.push(ni);
       };
       lisaa(mid, kuvaus ? nimi + ", " + kuvaus : nimi, parseInt(p.maara, 10) || 1);
-      if (mid === "avaus" && parseInt(p.naytteet, 10) > 0 && menetelma("nayte")) lisaa("nayte", studyMethodName("nayte") + ", avauksista" + (kuvaus ? ": " + kuvaus : ""), parseInt(p.naytteet, 10));
+      if (mid === ratkaise("avaus") && parseInt(p.naytteet, 10) > 0 && ratkaise("nayte")) lisaa(ratkaise("nayte"), studyMethodName(ratkaise("nayte")) + ", avauksista" + (kuvaus ? ": " + kuvaus : ""), parseInt(p.naytteet, 10));
     });
     // Kerrokset, tilat ja pohjakuvat
     const kerrokset = (j.kerrokset || []).filter((e) => String(arvo(e.nimi) || "").trim());
@@ -382,7 +457,7 @@
     return true;
   }
 
-  window.KLT = { d, uid, norm, RAPORTIT, raporttiNimi, tunnistaRaportti, taydennaMenetelmat, menetelma, menetelmaPaketista, sanasto,
+  window.KLT = { d, uid, norm, RAPORTIT, raporttiNimi, tunnistaRaportti, taydennaMenetelmat, siivoaOletukset, ratkaise, muuId, menetelma, menetelmaPaketista, sanasto,
     tila, tilaNimi, tilaKohdassa, tilaTekstista, tilaTekstiin, rakenneTekstiin, sisalla, tunnus, tunnusKentta, tarkennus, otsikko, rakenne, rakenneKentta, tilaKentat, synkTila,
     tulkitse, tekstikentta, tuoPaketti, otaKayttoon, RAKENNEOSAT: ["Ulkoseinä", "Väliseinä", "Alapohja / lattia", "Yläpohja / katto", "Välipohja", "Ikkuna / ovi", "Märkätila", "Liittymä", "IV / tekniikka", "Muu"] };
 })();

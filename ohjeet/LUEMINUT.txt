@@ -1,0 +1,22 @@
+Menetelmien ohje-PDF:t sovelluksen mukana. Tiedostonimet (vasemmalla) ja alkuperäiset nimet:
+
+naytepalamenetelma.pdf  ←  Näytepalamenetelmä.pdf
+porareikamenetelma.pdf  ←  Porareikämenetelmä.pdf
+viiltomittaus.pdf  ←  Viiltomittaus.pdf
+merkkiainekoe_kenttaohje.pdf  ←  Merkkiainekoe_kenttaohje.pdf
+voc-ilmanaytteenotto_ohje.pdf  ←  VOC-ilmanäytteenotto ohje.pdf
+materiaalinayte.pdf  ←  Materiaalinäyte.pdf
+ilmanayte.pdf  ←  Ilmanäyte.pdf
+pintanayte.pdf  ←  Pintanäyte.pdf
+laskeumapolynayte.pdf  ←  Laskeumapölynäyte.pdf
+ao16_voc-materiaalinaytteen-ottaminen_11042026.pdf  ←  AO16_VOC-materiaalinaytteen-ottaminen_11042026.pdf
+ao10_voc-ilmanaytteen-ottaminen_20082026.pdf  ←  AO10_VOC-ilmanaytteen-ottaminen_20082026.pdf
+ao6_flec-naytteen-ottaminen_11042026.pdf  ←  AO6_FLEC-naytteen-ottaminen_11042026.pdf
+ao11_ohje-asbestimateriaalinaytteen-ottamiseen-24082026.pdf  ←  AO11_Ohje-asbestimateriaalinaytteen-ottamiseen-24082026.pdf
+geeliteippinayte.pdf  ←  Geeliteippinäyte.pdf
+polynkoostumusnayte.pdf  ←  Pölynkoostumusnäyte.pdf
+paine-eromenetelma.pdf  ←  Paine-eromenetelmä.pdf
+siipipyoramenetelma.pdf  ←  Siipipyörämenetelmä.pdf
+b716-6_veto-_ja_tartuntalujuus_kesken.pdf  ←  B716-6_Veto- ja tartuntalujuus_kesken.pdf
+
+Kun tiedostot on lisätty, aja: node tyokalut/oletukset.js

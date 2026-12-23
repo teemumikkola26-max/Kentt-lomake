@@ -1,0 +1,2319 @@
+{
+ "format": "kenttalomake-menetelmat",
+ "version": 1,
+ "exportedAt": "2026-12-23T06:54:08.421Z",
+ "methods": [
+  {
+   "id": "aisti",
+   "name": "Aistinvarainen tarkastelu",
+   "short": "Aistinvarainen tarkastelu",
+   "fields": [
+    {
+     "id": "fmw7ykfzvwq52g",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Sijainti",
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "havainnot",
+     "req": true,
+     "type": "textarea",
+     "hints": [],
+     "label": "Silmämääräiset havainnot",
+     "columns": [],
+     "placeholder": "Pintamateriaalin kunto, näkyvät vauriot, jäljet..."
+    },
+    {
+     "id": "haju",
+     "req": false,
+     "type": "select",
+     "hints": [],
+     "label": "Hajuhavainto",
+     "columns": [],
+     "options": [
+      "Ei havaittu",
+      "Lievä",
+      "Selvä, poikkeava"
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "hajukuvaus",
+     "req": false,
+     "type": "text",
+     "hints": [],
+     "label": "Hajun kuvaus",
+     "columns": [],
+     "placeholder": "esim. maakellarimainen, mikrobiperäinen"
+    }
+   ],
+   "defaultOsio": "MUIDEN SELVITYSTEN TULOKSET JA TULOSTEN TARKASTELU"
+  },
+  {
+   "id": "pintakosteus",
+   "name": "Pintakosteus kartoitus",
+   "short": "Pintakosteus kartoitus",
+   "fields": [
+    {
+     "id": "fmw7ylyg8j11yv",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Tilatunnus",
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqhb9e8rkfsg",
+     "req": false,
+     "type": "table",
+     "hints": [],
+     "label": "Olosuhteet",
+     "layout": "scroll",
+     "columns": [
+      {
+       "id": "fmuqhbmwxcyhid",
+       "type": "number",
+       "label": "Lämpötila"
+      },
+      {
+       "id": "fmuqhbte1j7lur",
+       "type": "text",
+       "label": "%RH"
+      },
+      {
+       "id": "fmuqhc04rocdjy",
+       "type": "text",
+       "label": "Abs."
+      }
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuxv9w7aqbw08",
+     "req": true,
+     "type": "table",
+     "hints": [],
+     "label": "Tulokset",
+     "layout": "cards",
+     "columns": [
+      {
+       "id": "fmuxva8mssloqx",
+       "type": "text",
+       "label": "Sijainti"
+      },
+      {
+       "id": "fmuxvac2copzuy",
+       "type": "number",
+       "label": "Vertailuarvo"
+      },
+      {
+       "id": "fmuxvagcbxxtxj",
+       "type": "number",
+       "label": "Korkein arvo"
+      },
+      {
+       "id": "fmuxvajxoca9zb",
+       "type": "select",
+       "label": "Tulkinta",
+       "options": [
+        "Kuiva",
+        "Viitteitä kohonneesta kosteudesta",
+        "Kostea/märkä"
+       ]
+      }
+     ],
+     "placeholder": ""
+    }
+   ],
+   "defaultOsio": "RAKENNETEKNISTEN TUTKIMUSTEN TULOKSET"
+  },
+  {
+   "id": "rh",
+   "name": "Rakenteen suht. kosteus (RH)",
+   "short": "Rakenteen suht. kosteus (RH)",
+   "fields": [
+    {
+     "id": "fmw7yn1ny669w5",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "MPnro/tilatunnus",
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "rh",
+     "max": "100",
+     "min": "0",
+     "req": true,
+     "step": "any",
+     "type": "select",
+     "hints": [],
+     "label": "Mittausmenetelmä",
+     "columns": [],
+     "options": [
+      "Näytepala",
+      "Porareikä",
+      "Viiltomittaus",
+      "Eristetason mittaus"
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmup10nwmada60",
+     "ocr": {
+      "map": {
+       "T": "fmup14qvmx9z45",
+       "a": "fmw67jf7hsk65g",
+       "RH": "fmup14zbpfiqtm",
+       "date": "fmup11joxv3xir"
+      },
+      "device": "vaisala",
+      "enabled": true
+     },
+     "req": true,
+     "type": "table",
+     "hints": [],
+     "label": "Ympäröivät olosuhteet",
+     "layout": "cards",
+     "columns": [
+      {
+       "id": "fmup11joxv3xir",
+       "type": "date",
+       "label": "Pvm"
+      },
+      {
+       "id": "fmup13lrq07zfs",
+       "type": "text",
+       "label": "Mittaussijainti"
+      },
+      {
+       "id": "fmup14qvmx9z45",
+       "type": "number",
+       "label": "Lämpötila (C°)"
+      },
+      {
+       "id": "fmup14zbpfiqtm",
+       "type": "number",
+       "label": "RH (%)"
+      },
+      {
+       "id": "fmw67jf7hsk65g",
+       "type": "number",
+       "label": "Abs. (g/m³)"
+      }
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "syvyys",
+     "min": "0",
+     "req": true,
+     "step": "any",
+     "type": "select",
+     "hints": [],
+     "label": "Rakenneosa",
+     "columns": [],
+     "options": [
+      "Alapohja",
+      "Välipohja",
+      "Yläpohja",
+      "Väliseinä",
+      "Ulkoseinä"
+     ],
+     "allowCustom": true,
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqhh1qoakhub",
+     "req": true,
+     "type": "table",
+     "hints": [],
+     "label": "Rakennetyyppi",
+     "layout": "cards",
+     "columns": [
+      {
+       "id": "fmuqho4jg2ilqk",
+       "type": "text",
+       "label": "Materiaali"
+      },
+      {
+       "id": "fmuqhobhn6wvus",
+       "type": "number",
+       "label": "Paksuus (mm)"
+      }
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "lampo",
+     "ocr": {
+      "map": {
+       "T": "fmup0s3rp8sbfq",
+       "a": "fmup0t248jdclc",
+       "RH": "fmup0si0yord78",
+       "date": "fmup0qercvukhg"
+      },
+      "device": "vaisala",
+      "enabled": true
+     },
+     "req": true,
+     "step": "any",
+     "type": "table",
+     "guide": {
+      "name": "Näytepalamenetelmä.pdf",
+      "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/rh-lampo-muqi5jqu.pdf",
+      "size": 1242845
+     },
+     "hints": [],
+     "label": "Mittausarvot",
+     "layout": "cards",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Näytepala",
+       "fieldId": "rh"
+      }
+     ],
+     "columns": [
+      {
+       "id": "fmup0qercvukhg",
+       "type": "date",
+       "label": "Pvm"
+      },
+      {
+       "id": "fmup0rc2i1pyr0",
+       "type": "number",
+       "label": "Syvyys (mm)"
+      },
+      {
+       "id": "fmup0s3rp8sbfq",
+       "type": "number",
+       "label": "Lämpötila (C°)"
+      },
+      {
+       "id": "fmup0si0yord78",
+       "type": "number",
+       "label": "RH (%)"
+      },
+      {
+       "id": "fmup0t248jdclc",
+       "type": "number",
+       "label": "Abs. (g/m³)"
+      },
+      {
+       "id": "fmw67m42jvpub9",
+       "type": "number",
+       "label": "Anturi"
+      }
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmup0wtwv5dfwl",
+     "ocr": {
+      "map": {
+       "T": "fmup0yhpxqzswf",
+       "a": "fmup0zflm7bapi",
+       "RH": "fmup0z2qtn2tj0",
+       "date": "fmup0xd7fsnkhy"
+      },
+      "device": "vaisala",
+      "enabled": true
+     },
+     "req": true,
+     "type": "table",
+     "guide": {
+      "name": "Porareikämenetelmä.pdf",
+      "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/rh-fmup0wtwv5dfwl-muqi6k59.pdf",
+      "size": 1357192
+     },
+     "hints": [],
+     "label": "Mittausarvot",
+     "layout": "cards",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Porareikä",
+       "fieldId": "rh"
+      }
+     ],
+     "columns": [
+      {
+       "id": "fmup0xd7fsnkhy",
+       "type": "date",
+       "label": "Pvm"
+      },
+      {
+       "id": "fmup0y1vpy3oir",
+       "type": "number",
+       "label": "Syvyys (mm)"
+      },
+      {
+       "id": "fmup0yhpxqzswf",
+       "type": "number",
+       "label": "Lämpötila (C°)"
+      },
+      {
+       "id": "fmup0z2qtn2tj0",
+       "type": "number",
+       "label": "RH (%)"
+      },
+      {
+       "id": "fmup0zflm7bapi",
+       "type": "number",
+       "label": "Abs. (g/m³)"
+      },
+      {
+       "id": "fmw67niuxz7o0c",
+       "type": "number",
+       "label": "Anturi"
+      }
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmup17cy8qguou",
+     "req": true,
+     "type": "table",
+     "guide": {
+      "name": "Viiltomittaus.pdf",
+      "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/rh-fmup17cy8qguou-muqi7188.pdf",
+      "size": 733004
+     },
+     "hints": [],
+     "label": "Mittausarvot",
+     "layout": "cards",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Viiltomittaus",
+       "fieldId": "rh"
+      }
+     ],
+     "columns": [
+      {
+       "id": "fmup17pq8pmdej",
+       "type": "number",
+       "label": "Lämpötila (C°)"
+      },
+      {
+       "id": "fmup19ba528lu8",
+       "type": "number",
+       "label": "RH (%)"
+      },
+      {
+       "id": "fmup19jty0hone",
+       "type": "number",
+       "label": "Abs. (g/m³)"
+      }
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmup1aktleufhv",
+     "req": true,
+     "type": "table",
+     "hints": [],
+     "label": "Mittausarvot",
+     "layout": "cards",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Eristetason mittaus",
+       "fieldId": "rh"
+      }
+     ],
+     "columns": [
+      {
+       "id": "fmup1bq1bfqaf5",
+       "type": "number",
+       "label": "Lämpötila (C°)"
+      },
+      {
+       "id": "fmup1c2i3wsod0",
+       "type": "number",
+       "label": "RH (%)"
+      },
+      {
+       "id": "fmup1ck4hbd1mh",
+       "type": "number",
+       "label": "Abs. (g/m³)"
+      },
+      {
+       "id": "fmup1crt58ntmi",
+       "type": "number",
+       "label": "Syvyys rakenteessa (mm)"
+      }
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "tasaantuminen",
+     "min": "0",
+     "req": true,
+     "step": "any",
+     "type": "text",
+     "hints": [],
+     "label": "Tasaantumisaika",
+     "columns": [],
+     "placeholder": "Muista kirjata yksikkö! (h/min)"
+    }
+   ],
+   "defaultOsio": "RAKENNETEKNISTEN TUTKIMUSTEN TULOKSET"
+  },
+  {
+   "id": "merkkiaine",
+   "name": "Merkkiainekoe",
+   "short": "Merkkiainekoe",
+   "fields": [
+    {
+     "id": "fmw7yoil43ejbn",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Tilatunnus",
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuxsawm57g7sh",
+     "req": true,
+     "type": "select",
+     "guide": {
+      "name": "Merkkiainekoe_kenttaohje.pdf",
+      "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/merkkiaine-fmuxsawm57g7sh-muxuupw5.pdf",
+      "size": 561796
+     },
+     "hints": [],
+     "label": "Merkkiainekokeen tyyppi",
+     "columns": [],
+     "options": [
+      "Laadunvarmistus",
+      "Kuntotutkimus"
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuxseydcjkcwy",
+     "req": true,
+     "type": "select",
+     "hints": [],
+     "label": "Alipaineistus",
+     "columns": [],
+     "options": [
+      "IV-järjestelmä",
+      "Liesituuletin",
+      "Alipaineistaja",
+      "Muu"
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuxsgrfbxy13i",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Muu, mikä?",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Muu",
+       "fieldId": "fmuxseydcjkcwy"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuxsd8v9jz566",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Paine-ero käyttöolosuhteissa",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Kuntotutkimus",
+       "fieldId": "fmuxsawm57g7sh"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "tulos",
+     "req": true,
+     "type": "number",
+     "hints": [
+      {
+       "id": "fmuxs9qooilpmq",
+       "op": "lt",
+       "text": "Paine-ero liian suuri!",
+       "value": "-15"
+      },
+      {
+       "id": "fmuxscbg1kczv4",
+       "op": "gt",
+       "text": "Paine-ero liian alhainen!",
+       "value": "-10"
+      }
+     ],
+     "label": "Paine-ero korostetussa alipaineessa",
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuxuz6ingq3ce",
+     "req": true,
+     "type": "table",
+     "hints": [],
+     "label": "Mittausarvot",
+     "layout": "scroll",
+     "columns": [
+      {
+       "id": "fmuxuzba4823ep",
+       "type": "select",
+       "label": "Tutkittava rakenne",
+       "options": [
+        "AP",
+        "US",
+        "VS",
+        "VP",
+        "YP"
+       ]
+      },
+      {
+       "id": "fmuxuzlrfb9m26",
+       "type": "text",
+       "label": "Tunnus"
+      },
+      {
+       "id": "fmuxv05yiye48w",
+       "type": "number",
+       "label": "Syöttönopeus (l/min)"
+      },
+      {
+       "id": "fmuxv0e7m9hw8s",
+       "type": "number",
+       "label": "Leviämisaika (min)"
+      },
+      {
+       "id": "fmuxv4yoo4u0bs",
+       "type": "select",
+       "label": "Tiiveystaso",
+       "options": [
+        "Täysin tiivis",
+        "Vähäisiä vuotoja",
+        "Merkittäviä vuotoja"
+       ]
+      }
+     ],
+     "placeholder": ""
+    }
+   ],
+   "defaultOsio": "RAKENNETEKNISTEN TUTKIMUSTEN TULOKSET"
+  },
+  {
+   "id": "nayte",
+   "name": "Näytteenotto",
+   "guide": {
+    "name": "VOC-ilmanäytteenotto ohje.pdf",
+    "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/nayte-mup2wbjw.pdf",
+    "size": 303079
+   },
+   "short": "Näytteenotto",
+   "fields": [
+    {
+     "id": "nro",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Näytetunnus / tilatunnus",
+     "columns": [],
+     "placeholder": "Esim. MIK1 / A123"
+    },
+    {
+     "id": "tyyppi",
+     "req": true,
+     "type": "select",
+     "hints": [],
+     "label": "Näytteen tyyppi",
+     "columns": [],
+     "options": [
+      "Mikrobimateriaalinäyte",
+      "Mikrobi ilmanäyte",
+      "Mikrobi pintanäyte",
+      "Mikrobi laskeumapölynäyte",
+      "VOC materiaalinäyte",
+      "VOC ilmanäyte",
+      "VOC Flec-näyte",
+      "Geeliteippinäyte",
+      "Pölynkoostumusnäyte",
+      "Asbestimateriaalinäyte"
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqpspg99ef5z",
+     "req": true,
+     "type": "text",
+     "guide": {
+      "name": "Materiaalinäyte.pdf",
+      "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/nayte-fmuqpspg99ef5z-muqq3wtq.pdf",
+      "size": 211337
+     },
+     "hints": [],
+     "label": "Materiaali",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Mikrobimateriaalinäyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqpug1jtt9px",
+     "req": false,
+     "type": "text",
+     "guide": {
+      "name": "Ilmanäyte.pdf",
+      "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/nayte-fmuqpug1jtt9px-muqq3j9m.pdf",
+      "size": 179690
+     },
+     "hints": [],
+     "label": "Näytteenottoaika",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Mikrobi ilmanäyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqq55va8ipko",
+     "req": true,
+     "type": "text",
+     "guide": {
+      "name": "Pintanäyte.pdf",
+      "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/nayte-fmuqq55va8ipko-muqq7zwj.pdf",
+      "size": 173820
+     },
+     "hints": [],
+     "label": "Näytteenottopaikka",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Mikrobi pintanäyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": "esim. US/kipsilevy"
+    },
+    {
+     "id": "fmuqq83n4ezx6w",
+     "req": true,
+     "type": "text",
+     "guide": {
+      "name": "Laskeumapölynäyte.pdf",
+      "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/nayte-fmuqq83n4ezx6w-muqq9q47.pdf",
+      "size": 222375
+     },
+     "hints": [],
+     "label": "Sijainti tilassa",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Mikrobi laskeumapölynäyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqqc1mdoib3f",
+     "req": true,
+     "type": "text",
+     "guide": {
+      "name": "AO16_VOC-materiaalinaytteen-ottaminen_11042026.pdf",
+      "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/nayte-fmuqqc1mdoib3f-muqqdvus.pdf",
+      "size": 147988
+     },
+     "hints": [],
+     "label": "Sijainti tilassa",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "VOC materiaalinäyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqqe3bt3nwkq",
+     "req": true,
+     "type": "select",
+     "hints": [],
+     "label": "Materiaali",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "VOC materiaalinäyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "options": [
+      "Askeläänieriste",
+      "Betoni",
+      "Bitumi",
+      "Bitumihuopa",
+      "Bitumisively",
+      "Keraaminen laatta",
+      "Kipsilevy",
+      "Korkki",
+      "Laasti",
+      "Lasivilla",
+      "Lastulevy",
+      "Maali",
+      "Mineraalivilla",
+      "Muovimatto",
+      "Pahvi",
+      "Pellava",
+      "Pellavarive",
+      "Puru",
+      "Puu",
+      "Styrox",
+      "Tervapaperi",
+      "Toja-levy",
+      "Villa",
+      "Muu"
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqqhwzl7k59m",
+     "req": true,
+     "type": "number",
+     "guide": {
+      "name": "AO10_VOC-ilmanaytteen-ottaminen_20082026.pdf",
+      "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/nayte-fmuqqhwzl7k59m-muqqlbct.pdf",
+      "size": 502307
+     },
+     "hints": [],
+     "label": "Pumpun koodi",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "VOC ilmanäyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqqml5iiw0aa",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Tenax-putken numero",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "VOC ilmanäyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqqn4yi9nn9b",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Tilavuusvirta (ml/min)",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "VOC ilmanäyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqpy89puttf6",
+     "req": false,
+     "type": "select",
+     "hints": [],
+     "label": "Ilmanvaihto",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Mikrobi ilmanäyte",
+       "fieldId": "tyyppi"
+      },
+      {
+       "op": "eq",
+       "value": "VOC ilmanäyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "options": [
+      "Painovoimainen",
+      "Koneellinen poisto",
+      "Koneellinen tulo ja poisto",
+      "Ei tiedossa"
+     ],
+     "showMode": "any",
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqq1wqnpdlv2",
+     "req": false,
+     "type": "number",
+     "hints": [],
+     "label": "Paine-ero ulkovaipan yli",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Mikrobi ilmanäyte",
+       "fieldId": "tyyppi"
+      },
+      {
+       "op": "eq",
+       "value": "VOC ilmanäyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "showMode": "any",
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqqnw3t6us6y",
+     "req": true,
+     "type": "text",
+     "guide": {
+      "name": "AO6_FLEC-naytteen-ottaminen_11042026.pdf",
+      "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/nayte-fmuqqnw3t6us6y-muqqtd21.pdf",
+      "size": 428199
+     },
+     "hints": [],
+     "label": "Pintamateriaali",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "VOC Flec-näyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqqti3jqtaec",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Ulosvirtaus (ml/min) (huuhtelu)",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "VOC Flec-näyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqqu0cuvtfvt",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Puhalluspumppu nro. (huuhtelu)",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "VOC Flec-näyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqquinevjb5y",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Tenax, nro (huuhtelu)",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "VOC Flec-näyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqqvr20iqi80",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Alkoi kello (huuhtelu)",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "VOC Flec-näyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqqwkblgdhts",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Loppui kello (huuhtelu)",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "VOC Flec-näyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqqx4ybjusrm",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Pumpun lukema (huuhtelu)",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "VOC Flec-näyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqqxkzmi0y9q",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Ulosvirtaus (ml/min) (tuuletus)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqqx4ybjusrm"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqqzzzkz89uo",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Puhalluspumppu nro. (tuuletus)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqqx4ybjusrm"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqr0tb18trbq",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Tenax (nro.) (tuuletus)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqqx4ybjusrm"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqr1gpz98vpm",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Alkoi kello (tuuletus)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqqx4ybjusrm"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqr263kav1xf",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Loppui kello",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqqx4ybjusrm"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqr2lz96ye04",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Pumpun lukema (tuuletus)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqqx4ybjusrm"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqr5qy2nkbyp",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Ennen imupumpun käynnistämistä (ml/min) (näytteenotto)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqr2lz96ye04"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqr6ruum2bkm",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Imupumppujen käynnistämisen jälkeen (ml/min) (näytteenotto)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqr2lz96ye04"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqr7l7cct62t",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Puhalluspumppu nro. (näytteenotto)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqr2lz96ye04"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqr82r8ksa5v",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Tenax, nro. (näytteenotto)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqr2lz96ye04"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqr95h1qxllw",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Alkoi kello (näytteenotto)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqr2lz96ye04"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqr9w9ncvn3q",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Loppui kello (näytteenotto)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqr2lz96ye04"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqrabj2u1kbz",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Pumpun lukema (näytteenotto)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqr2lz96ye04"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqras6nfd8oj",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Imupumppu 2, nro. (näytteenotto)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqr2lz96ye04"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqrbt4pibjwn",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Tenax nro. (näytteenotto)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqr2lz96ye04"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqrcaj6rsuia",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Alkoi kello (näytteenotto)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqr2lz96ye04"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqrcqxmztkea",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Loppui kello (näytteenotto)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqr2lz96ye04"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqrd61ll18zg",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Pumpun lukema (näytteenotto)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqr2lz96ye04"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqrdkoh4lmdb",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Pumpun lukema (näytteenotto)",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "fmuqr2lz96ye04"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqrek7hx5x1j",
+     "req": true,
+     "type": "text",
+     "guide": {
+      "name": "AO11_Ohje-asbestimateriaalinaytteen-ottamiseen-24082026.pdf",
+      "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/nayte-fmuqrek7hx5x1j-muqrhu3g.pdf",
+      "size": 262062
+     },
+     "hints": [],
+     "label": "Materiaalit",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Asbestimateriaalinäyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": "Muista kirjoittaa kaikki näytteen materiaalit, esim: muovimatto, liima, tasoite"
+    },
+    {
+     "id": "fmuqri90oujk4j",
+     "req": false,
+     "type": "text",
+     "guide": {
+      "name": "Geeliteippinäyte.pdf",
+      "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/nayte-fmuqri90oujk4j-muqrkiks.pdf",
+      "size": 240281
+     },
+     "hints": [],
+     "label": "Sijainti tilassa",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Geeliteippinäyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqrkz5ivkuqx",
+     "req": false,
+     "type": "text",
+     "guide": {
+      "name": "Pölynkoostumusnäyte.pdf",
+      "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/nayte-fmuqrkz5ivkuqx-muqrm2nc.pdf",
+      "size": 147278
+     },
+     "hints": [],
+     "label": "Sijainti tilassa",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Pölynkoostumusnäyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqq9rpohjkjk",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Laskeuma-aika (vrk)",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Mikrobi laskeumapölynäyte",
+       "fieldId": "tyyppi"
+      },
+      {
+       "op": "eq",
+       "value": "Pölynkoostumusnäyte",
+       "fieldId": "tyyppi"
+      },
+      {
+       "op": "eq",
+       "value": "Geeliteippinäyte",
+       "fieldId": "tyyppi"
+      }
+     ],
+     "columns": [],
+     "showMode": "any",
+     "placeholder": "esim. \"14 vrk\" tai \"Ei tiedossa\""
+    }
+   ],
+   "defaultOsio": "SISÄILMAN OLOSUHDE- JA EPÄPUHTAUSMITTAUSTEN TULOKSET JA TULOSTEN TARKASTELU"
+  },
+  {
+   "id": "avaus",
+   "name": "Rakenneavaus",
+   "short": "Rakenneavaus",
+   "fields": [
+    {
+     "id": "fmw7ypkj1viyer",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Tilatunnus",
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "kerrokset",
+     "req": true,
+     "type": "select",
+     "hints": [],
+     "label": "Rakenneosa",
+     "columns": [],
+     "options": [
+      "Vesikatto",
+      "Yläpohja",
+      "Välipohja",
+      "Ulkoseinä",
+      "Väliseinä",
+      "Alapohja"
+     ],
+     "allowCustom": true,
+     "placeholder": ""
+    },
+    {
+     "id": "fmuo3pvnrzvw76",
+     "req": false,
+     "type": "textarea",
+     "hints": [],
+     "label": "Avauskohdan valintaperuste",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "kerrokset"
+      }
+     ],
+     "columns": [],
+     "placeholder": "esim. rakennetyypin varmistaminen, ilmavuotoreitin selvittäminen tai epäilty kosteusvaurio"
+    },
+    {
+     "id": "fmuo3ugo3sp6tm",
+     "req": true,
+     "type": "table",
+     "hints": [],
+     "label": "Rakennekerrokset",
+     "layout": "sticky",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "kerrokset"
+      }
+     ],
+     "columns": [
+      {
+       "id": "fmuo3v4vigo1fq",
+       "type": "select",
+       "label": "Materiaali",
+       "options": [
+        "Kipsilevy",
+        "Lastulevy",
+        "Mineraalivilla",
+        "Puu",
+        "Puru",
+        "Höyrynsulkumuovi",
+        "Lasivilla",
+        "Bitumikermi",
+        "Bitumi",
+        "Bitumisively"
+       ],
+       "allowCustom": true
+      },
+      {
+       "id": "fmuo3vfkjpc6dl",
+       "type": "number",
+       "label": "Paksuus (mm)"
+      },
+      {
+       "id": "fmuo3vqv3et2k4",
+       "type": "text",
+       "label": "Kunto/kosteus"
+      },
+      {
+       "id": "fmuo3watffm7ol",
+       "type": "select",
+       "label": "Näyte",
+       "options": [
+        "Ei näytettä",
+        "Mikrobi",
+        "Asbesti",
+        "PAH",
+        "VOC"
+       ]
+      },
+      {
+       "id": "fmuo3xk2wexex3",
+       "type": "text",
+       "label": "Näytetunnus"
+      }
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuozv3ct6kovd",
+     "req": false,
+     "type": "table",
+     "hints": [],
+     "label": "Ao-puun kosteusmittaukset",
+     "layout": "scroll",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Ulkoseinä",
+       "fieldId": "kerrokset"
+      },
+      {
+       "op": "eq",
+       "value": "Väliseinä",
+       "fieldId": "kerrokset"
+      }
+     ],
+     "columns": [
+      {
+       "id": "fmuqjcmb1lynbl",
+       "type": "text",
+       "label": "AO-puun alapinta"
+      },
+      {
+       "id": "fmuqjd9pctepd4",
+       "type": "text",
+       "label": "AO-puun yläpinta"
+      },
+      {
+       "id": "fmuqjdf45cedgd",
+       "type": "text",
+       "label": "AO-puun ulkopinta"
+      },
+      {
+       "id": "fmuqjdlsdhdban",
+       "type": "text",
+       "label": "AO-puun sisäpinta"
+      }
+     ],
+     "showMode": "any",
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqjevz5nu3o9",
+     "req": false,
+     "type": "table",
+     "hints": [],
+     "label": "Pintakosteusmittaukset",
+     "layout": "scroll",
+     "columns": [
+      {
+       "id": "fmuqjfoby8ssby",
+       "type": "text",
+       "label": "Mittauskohta"
+      },
+      {
+       "id": "fmuqjgbqx9tqg7",
+       "type": "number",
+       "label": "Tulos"
+      },
+      {
+       "id": "fmuqjgt67jet6r",
+       "type": "select",
+       "label": "Tulkinta",
+       "options": [
+        "Kuiva",
+        "Kostea",
+        "Märkä"
+       ]
+      }
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqmso0izzfyu",
+     "req": false,
+     "type": "table",
+     "hints": [],
+     "label": "Muut kosteusmittaukset",
+     "layout": "scroll",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "kerrokset"
+      }
+     ],
+     "columns": [
+      {
+       "id": "fmuqmtpbf7z77u",
+       "type": "select",
+       "label": "Mittausmenetelmä",
+       "options": [
+        "Puupiikki",
+        "RH-mittaus",
+        "Pko."
+       ]
+      },
+      {
+       "id": "fmuqouad7fioma",
+       "type": "text",
+       "label": "Sijainti"
+      },
+      {
+       "id": "fmuqouo6pv7lkb",
+       "type": "text",
+       "label": "Mittausarvo"
+      }
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqj609nbmeh2",
+     "req": false,
+     "type": "number",
+     "hints": [],
+     "label": "Lattiapinnan ja maanpinnan korkeusero (cm)",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Ulkoseinä",
+       "fieldId": "kerrokset"
+      },
+      {
+       "op": "eq",
+       "value": "Väliseinä",
+       "fieldId": "kerrokset"
+      },
+      {
+       "op": "eq",
+       "value": "Alapohja",
+       "fieldId": "kerrokset"
+      }
+     ],
+     "columns": [],
+     "showMode": "any",
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqj95pwntm06",
+     "req": false,
+     "type": "number",
+     "hints": [],
+     "label": "Lattian ja AO-puun alapinnan korkeusero (cm)",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Ulkoseinä",
+       "fieldId": "kerrokset"
+      },
+      {
+       "op": "eq",
+       "value": "Väliseinä",
+       "fieldId": "kerrokset"
+      }
+     ],
+     "columns": [],
+     "showMode": "any",
+     "placeholder": ""
+    },
+    {
+     "id": "fmuo3ssrm5v0xq",
+     "req": false,
+     "type": "select",
+     "hints": [],
+     "label": "Rakenteen suunnitelman mukaisuus",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "kerrokset"
+      }
+     ],
+     "columns": [],
+     "options": [
+      "Suunnitelman mukainen",
+      "Poikkeaa suunnitelmasta",
+      "Suunnitelmia ei käytettävissä"
+     ],
+     "placeholder": ""
+    }
+   ],
+   "defaultOsio": "RAKENNETEKNISTEN TUTKIMUSTEN TULOKSET"
+  },
+  {
+   "id": "iv",
+   "name": "Ilmamäärämittaus",
+   "short": "Ilmamäärämittaus",
+   "fields": [
+    {
+     "id": "fmw8t6dl91whh5",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Tilatunnus",
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "laite",
+     "req": true,
+     "type": "select",
+     "hints": [],
+     "label": "Mittalaite",
+     "columns": [],
+     "options": [
+      "Paine-eromittari",
+      "Siipipyörä anemometri"
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqshhuli33qm",
+     "req": false,
+     "type": "table",
+     "guide": {
+      "name": "Paine-eromenetelmä.pdf",
+      "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/iv-fmuqshhuli33qm-muquuqrf.pdf",
+      "size": 135640
+     },
+     "hints": [],
+     "label": "Tuloilma",
+     "layout": "scroll",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Paine-eromittari",
+       "fieldId": "laite"
+      }
+     ],
+     "columns": [
+      {
+       "id": "fmuqsk09yv2yic",
+       "type": "text",
+       "label": "Päätelaite"
+      },
+      {
+       "id": "fmuqsk7ugukgld",
+       "type": "number",
+       "label": "Määrä"
+      },
+      {
+       "id": "fmuqsky837vnz1",
+       "type": "number",
+       "label": "Asento (mm)"
+      },
+      {
+       "id": "fmuqslrplfhrmo",
+       "type": "number",
+       "label": "k-kerroin"
+      },
+      {
+       "id": "fmuqslxp85gd8n",
+       "type": "number",
+       "label": "Paine-ero"
+      },
+      {
+       "id": "fmuqsm4y8rkowb",
+       "type": "number",
+       "label": "Ilmamäärä (l/s)"
+      },
+      {
+       "id": "fmuqsmkjc1lsql",
+       "type": "number",
+       "label": "Suunniteltu"
+      }
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqsohy6uca3h",
+     "req": false,
+     "type": "table",
+     "hints": [],
+     "label": "Poistoilma",
+     "layout": "scroll",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Paine-eromittari",
+       "fieldId": "laite"
+      }
+     ],
+     "columns": [
+      {
+       "id": "fmuqsordrd1bez",
+       "type": "text",
+       "label": "Päätelaite"
+      },
+      {
+       "id": "fmuqsp1u2f1vs7",
+       "type": "number",
+       "label": "Asento (mm)"
+      },
+      {
+       "id": "fmuqsp640p9ljt",
+       "type": "number",
+       "label": "k-kerroin"
+      },
+      {
+       "id": "fmuqspcyi7nm7p",
+       "type": "number",
+       "label": "Paine-ero"
+      },
+      {
+       "id": "fmuqspgkisokay",
+       "type": "number",
+       "label": "Ilmamäärä (l/s)"
+      },
+      {
+       "id": "fmuqsplqqtbiko",
+       "type": "number",
+       "label": "Suunniteltu"
+      }
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqsqnikb9a9r",
+     "req": false,
+     "type": "table",
+     "guide": {
+      "name": "Siipipyörämenetelmä.pdf",
+      "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/iv-fmuqsqnikb9a9r-muquv1hk.pdf",
+      "size": 82323
+     },
+     "hints": [],
+     "label": "Tuloilma",
+     "layout": "scroll",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Siipipyörä anemometri",
+       "fieldId": "laite"
+      }
+     ],
+     "columns": [
+      {
+       "id": "fmuqsr52vkjwny",
+       "type": "text",
+       "label": "Päätelaite"
+      },
+      {
+       "id": "fmuqsrqs6nuk9j",
+       "type": "number",
+       "label": "Ilmamäärä (l/s)"
+      },
+      {
+       "id": "fmuqst0k6q48gu",
+       "type": "number",
+       "label": "Suunniteltu"
+      }
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuquvcdt2e210",
+     "req": false,
+     "type": "table",
+     "hints": [],
+     "label": "Poistoilma",
+     "layout": "scroll",
+     "showIf": [
+      {
+       "op": "eq",
+       "value": "Siipipyörä anemometri",
+       "fieldId": "laite"
+      }
+     ],
+     "columns": [
+      {
+       "id": "fmuquvqh5fei2v",
+       "type": "text",
+       "label": "Päätelaite"
+      },
+      {
+       "id": "fmuquvzylacwkg",
+       "type": "number",
+       "label": "Ilmamäärä (l/s)"
+      },
+      {
+       "id": "fmuquw6jqofk1r",
+       "type": "number",
+       "label": "Suunniteltu"
+      }
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqsuczy5m13e",
+     "req": false,
+     "type": "number",
+     "hints": [],
+     "label": "Paine-ero ulkovaipan yli",
+     "showIf": [
+      {
+       "op": "filled",
+       "value": "",
+       "fieldId": "laite"
+      }
+     ],
+     "columns": [],
+     "placeholder": ""
+    }
+   ],
+   "defaultOsio": "LVI-JÄRJESTELMIEN TUTKIMUSTEN TULOKSET"
+  },
+  {
+   "id": "mmulbbfoj2jogj",
+   "name": "Vetokoe",
+   "short": "Vetokoe",
+   "fields": [
+    {
+     "id": "fmw8t8je4lxrd1",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Tilatunnus",
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmulbbtvsx8zlb",
+     "req": true,
+     "type": "select",
+     "guide": {
+      "name": "B716-6_Veto- ja tartuntalujuus_kesken.pdf",
+      "path": "713791fe-8023-4843-9b05-a4d325118714/_ohjeet/mmulbbfoj2jogj-fmulbbtvsx8zlb-muqv9cjx.pdf",
+      "size": 876567
+     },
+     "hints": [],
+     "label": "Vetokoetyyppi",
+     "columns": [],
+     "options": [
+      "Tartuntavetolujuus",
+      "Vetolujuus"
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqw28791owh4",
+     "req": false,
+     "type": "table",
+     "hints": [
+      {
+       "id": "fmuqw3t325zr1b",
+       "text": "Liiman kovettumisaika n. 3 h",
+       "conditions": [
+        {
+         "op": "lte",
+         "colId": "fmuqw3465js6nv",
+         "value": "7"
+        },
+        {
+         "op": "gte",
+         "colId": "fmuqw3465js6nv",
+         "value": "5"
+        }
+       ]
+      },
+      {
+       "id": "fmuqw4cswqtynx",
+       "text": "Liiman kovettumisaika n. 2 h",
+       "conditions": [
+        {
+         "op": "lte",
+         "colId": "fmuqw3465js6nv",
+         "value": "17"
+        },
+        {
+         "op": "gte",
+         "colId": "fmuqw3465js6nv",
+         "value": "8"
+        }
+       ]
+      },
+      {
+       "id": "fmuqw4wusbhf8l",
+       "text": "Liiman kovettumisaika n. 45 min",
+       "conditions": [
+        {
+         "op": "lte",
+         "colId": "fmuqw3465js6nv",
+         "value": "24"
+        },
+        {
+         "op": "gte",
+         "colId": "fmuqw3465js6nv",
+         "value": "18"
+        }
+       ]
+      },
+      {
+       "id": "fmuqw65u8b3lwp",
+       "text": "Liiman kovettumisaika n. 30 min",
+       "conditions": [
+        {
+         "op": "gt",
+         "colId": "fmuqw3465js6nv",
+         "value": "24"
+        }
+       ]
+      },
+      {
+       "id": "fmuqwc69pnpows",
+       "text": "Lämpötila liian alhainen, liima ei kuivu!",
+       "conditions": [
+        {
+         "op": "lt",
+         "colId": "fmuqw3465js6nv",
+         "value": "5"
+        }
+       ]
+      }
+     ],
+     "label": "Ympäröivät olosuhteet",
+     "layout": "scroll",
+     "columns": [
+      {
+       "id": "fmuqw3465js6nv",
+       "type": "number",
+       "label": "Lämpötila"
+      },
+      {
+       "id": "fmuqw39qz0uy05",
+       "type": "number",
+       "label": "%RH"
+      }
+     ],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqvtzsx5dw5a",
+     "req": true,
+     "type": "number",
+     "hints": [
+      {
+       "id": "fmuqvwx44e0s5s",
+       "op": "lt",
+       "text": "Vetolujuutta mitatessa rajausuran syvyys vähintään 30 mm!",
+       "value": "30"
+      },
+      {
+       "id": "fmuqvyuw9q5viq",
+       "op": "lt",
+       "text": "Tartuntalujuutta mitatessa porataan tutkittavan tartuntasauman ohi  vähintään 10 mm!",
+       "value": "10"
+      }
+     ],
+     "label": "Rajausuran syvyys (mm)",
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqwdm7c9hjza",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Rajausuran halkaisija (mm)",
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqwebbbjbl0h",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Vetonapin halkaisija (mm)",
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqwgn2mqcxsd",
+     "req": true,
+     "type": "select",
+     "hints": [],
+     "label": "Vetonopeus",
+     "columns": [],
+     "options": [
+      "100 N/s d=50 mm",
+      "250 N/s d=80 mm",
+      "400 N/s d=100 mm"
+     ],
+     "allowCustom": true,
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqwiz7h40w7x",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Murtolujuus (N/mm2)",
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqwkb3xv828x",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Murtovoima (N)",
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqwkra0sv1ef",
+     "req": true,
+     "type": "number",
+     "hints": [],
+     "label": "Murtosyvyys (mm)",
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuqwnlkmpqgng",
+     "req": false,
+     "type": "text",
+     "hints": [],
+     "label": "Poikkeamat murtokohdassa",
+     "columns": [],
+     "placeholder": "esim. \"murtopinnassa kooltaan yli 1/3 murtopinnan halkaisijasta oleva kivirae\" tai \"10 mm teräs murtopinnassa\""
+    },
+    {
+     "id": "fmuqwt1a74sq6g",
+     "req": true,
+     "type": "select",
+     "hints": [],
+     "label": "Murtotapa",
+     "columns": [],
+     "options": [
+      "Koheesiomurtuma, Murto oman rakenteen sisällä",
+      "Adheesiomurtuma, Murto materiaalien rajapinnasta"
+     ],
+     "placeholder": ""
+    }
+   ],
+   "defaultOsio": "RAKENNETEKNISTEN TUTKIMUSTEN TULOKSET"
+  },
+  {
+   "id": "mmuquxdudjn9gv",
+   "name": "Muu menetelmä",
+   "short": "Muu menetelmä",
+   "fields": [
+    {
+     "id": "fmw8t97pqkxekv",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Tila/sijainti",
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmuquxo5fao9y4",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Menetelmän nimi",
+     "columns": [],
+     "placeholder": ""
+    }
+   ],
+   "defaultOsio": "MUIDEN SELVITYSTEN TULOKSET JA TULOSTEN TARKASTELU"
+  },
+  {
+   "id": "mmvkjpsvk7mip3",
+   "name": "Märkätilakartoitus",
+   "short": "Märkätilakartoitus",
+   "fields": [
+    {
+     "id": "fmw8ta5m00ihey",
+     "req": true,
+     "type": "text",
+     "hints": [],
+     "label": "Asunto",
+     "columns": [],
+     "placeholder": ""
+    },
+    {
+     "id": "fmvkjq2qzpl642",
+     "req": true,
+     "type": "table",
+     "hints": [],
+     "label": "Havainnot",
+     "layout": "cards",
+     "columns": [
+      {
+       "id": "fmvkjq8kl9qw3q",
+       "type": "select",
+       "label": "Huonetila",
+       "options": [
+        "KPH",
+        "S",
+        "WC",
+        "KHH",
+        "KT"
+       ],
+       "allowCustom": true
+      },
+      {
+       "id": "fmvkjr1s2wuwv4",
+       "type": "number",
+       "label": "Vertailuarvo lattia"
+      },
+      {
+       "id": "fmvkjrhzfbnduu",
+       "type": "number",
+       "label": "Korkein arvo lattia"
+      },
+      {
+       "id": "fmvkjrqadffbbp",
+       "type": "number",
+       "label": "Vertailuarvo seinä"
+      },
+      {
+       "id": "fmvkjsm1kw0u6p",
+       "type": "number",
+       "label": "Korkein arvo seinä"
+      },
+      {
+       "id": "fmvkjsxspeez6e",
+       "type": "select",
+       "label": "Kopo, lattia",
+       "options": [
+        "-",
+        "Kyllä",
+        "Ei"
+       ]
+      },
+      {
+       "id": "fmvkjt9v3exibz",
+       "type": "select",
+       "label": "Kopo, seinä",
+       "options": [
+        "-",
+        "Kyllä",
+        "Ei"
+       ]
+      },
+      {
+       "id": "fmvkjtpm6s6gop",
+       "type": "select",
+       "label": "Kaadot",
+       "options": [
+        "-",
+        "Kunnossa",
+        "Puutteita"
+       ]
+      },
+      {
+       "id": "fmvkju600vowpe",
+       "type": "select",
+       "label": "Allaskaappi",
+       "options": [
+        "-",
+        "Kunnossa",
+        "Puutteita"
+       ]
+      },
+      {
+       "id": "fmvkjv1xt5lrbo",
+       "type": "select",
+       "label": "Vuotokaukalo",
+       "options": [
+        "-",
+        "Kunnossa",
+        "Puutteita"
+       ]
+      },
+      {
+       "id": "fmvkks4p6xubs0",
+       "type": "text",
+       "label": "Muut havainnot"
+      }
+     ],
+     "placeholder": ""
+    }
+   ],
+   "defaultOsio": "MUIDEN SELVITYSTEN TULOKSET JA TULOSTEN TARKASTELU"
+  }
+ ]
+}
